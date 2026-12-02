@@ -11,8 +11,8 @@ npm run setup -- window-deploy    # short UNSCOPED window (3 txs): scoped window
 npm run build:contracts && npm run deploy
 npm run setup -- close-attacker   # close the deploy window right away
 npm run setup -- window-attacker  # SCOPED relayer window: allowedTargets = contracts in deployments/testnet.json
-npm run demo:check && npm run demo:pq && npx tsx demo/08-scoped-window.ts
-npm run demo:attack && npx tsx demo/07-exhausted-window.ts && npm run demo:gated
+npm run demo:check && npm run demo:pq && npm run demo:scoped
+npm run demo:attack && npm run demo:exhausted && npm run demo:gated
 npm run setup -- window-victim && npm run demo:race && npm run demo:legit && npm run setup -- close-victim   # victim window is scoped too
 ```
 

@@ -3,10 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
     "build:contracts": "cd contracts && forge build",
     "test:contracts": "cd contracts && forge test -vv",
     "scan": "tsx scanner/qoregap-scan.ts",
@@ -18,7 +14,9 @@
     "demo:pq": "tsx demo/05-pq-permit.ts",
     "probe:pqc": "tsx demo/probe-precompile.ts",
     "demo:race": "tsx demo/06-window-race.ts",
-    "setup": "tsx demo/setup.ts"
+    "setup": "tsx demo/setup.ts",
+    "demo:exhausted": "tsx demo/07-exhausted-window.ts",
+    "demo:scoped": "tsx demo/08-scoped-window.ts"
   },
   "dependencies": {
     "@openzeppelin/contracts": "^5.1.0",
@@ -26,20 +24,13 @@
     "@qorechain/sdk": "^0.14.0",
     "bech32": "^2.0.0",
     "dotenv": "^18.0.10",
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
     "viem": "^2.58.8"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
-  }
+  },
+  "description": "QoreGap: gasless ML-DSA-87 permits for post-quantum EVM accounts on QoreChain",
+  "license": "MIT"
 }

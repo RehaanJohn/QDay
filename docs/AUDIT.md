@@ -12,7 +12,7 @@ Scope: `contracts/src/` (PQSignedPermit.sol, PQGatedPermit.sol, PQConsent.sol, P
 | Issue | Fix | Evidence |
 |---|---|---|
 | ML-DSA key signed the raw 32-byte EIP-712 digest, against QoreChain's "never sign raw bytes outside reserved domains" | Signed message is now `"qoregap-permit-v1|" || digest` (`pqPermitMessage`) | `test_rawDigestSignatureRejected`, `test_pqPermitMessageLayout`, testnet `permitPQ` `0x988c41f2…560d` |
-| EVM windows were unscoped | All demo windows use `allowedTargets` (our contracts only). The deploy window is short-lived and closed after use | README table C, `demo/08-scoped-window.ts` |
+| EVM windows were unscoped | All demo windows use `allowedTargets` (our contracts only). The deploy window is short-lived and closed after use | README table C, `demo/08-scoped-window.ts` (`npm run demo:scoped`) |
 
 ## Self-review: expected findings and our position
 

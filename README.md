@@ -44,7 +44,7 @@ Takeaway: the gate is sound. Your classical key only counts inside a window you 
 
 ### C. Every window is scoped
 
-All demo windows are opened with the SDK's `allowedTargets` (chain v3.2.3+), listing only our four contracts. The one exception is a 3-tx deploy window, closed right after the deploy, because scoped windows refuse contract creation. `npx tsx demo/08-scoped-window.ts`:
+All demo windows are opened with the SDK's `allowedTargets` (chain v3.2.3+), listing only our four contracts. The one exception is a 3-tx deploy window, closed right after the deploy, because scoped windows refuse contract creation. `npm run demo:scoped`:
 
 | Relayer's scoped window (`8D7EE4D6…6C88`) | Result |
 |---|---|
@@ -115,9 +115,9 @@ npm run setup -- close-attacker        # close it right away
 npm run setup -- window-attacker       # SCOPED relayer window: allowedTargets = our contracts
 npm run demo:check                     # PQ key status read via precompile 0x…0a02
 npm run demo:pq                        # A: gasless ML-DSA permit
-npx tsx demo/08-scoped-window.ts       # C: out-of-scope transfer and CREATE refused
+npm run demo:scoped       # C: out-of-scope transfer and CREATE refused
 npm run demo:attack                    # B: window closed, drain blocked by QoreChain
-npx tsx demo/07-exhausted-window.ts    # B: window used up, drain still blocked
+npm run demo:exhausted    # B: window used up, drain still blocked
 npm run demo:gated                     # PQ-protected token refuses classical permit
 ```
 
