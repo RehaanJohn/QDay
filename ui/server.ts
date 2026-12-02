@@ -7,13 +7,12 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { resolve, extname, normalize, sep } from "node:path";
 import { mldsa87 } from "@qorechain/pqc";
-import { decodeFunctionResult, encodeFunctionData, hexToBytes, parseAbi, parseEther, toHex, type Address, type Hex } from "viem";
+import { decodeFunctionData, decodeFunctionResult, encodeFunctionData, hexToBytes, parseAbi, parseEther, toHex, type Address, type Hex } from "viem";
 import { pub, wallet, victim, attacker, deployer, tokenAbi, pqcStatusAbi, PQC_KEY_STATUS, loadDeployments, signPermit, revertReason, EXPLORER } from "../demo/lib.ts";
 
 const PORT = Number(process.env.UI_PORT ?? 5173);
 const UI = resolve(import.meta.dirname);
-const THREE_DIR = resolve(import.meta.dirname, "../node_modules/three");
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".mjs": "text/javascript", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2" };
 /** Static file inside `root` only (no path traversal). */
 function staticFile(root: string, rel: string) {
   const f = normalize(resolve(root, "." + sep + rel));
@@ -48,14 +47,14 @@ async function windowOf(who: "VICTIM" | "ATTACKER") {
 
 async function state() {
   const dd = d(), { V, R } = addrs(), pq = dd.contracts.PQPermitToken as Address;
-  const [vKey, rKey, allowance, nonce, vBal, vWin, rWin] = await Promise.all([
+  const [vKey, rKey, allowance, nonce, vBal, vWin, rWin, block] = await Promise.all([
     pqKey(V), pqKey(R),
     pub.readContract({ address: pq, abi, functionName: "allowance", args: [V, R] }),
     pub.readContract({ address: pq, abi, functionName: "nonces", args: [V] }),
     pub.readContract({ address: pq, abi, functionName: "balanceOf", args: [V] }),
-    windowOf("VICTIM"), windowOf("ATTACKER"),
+    windowOf("VICTIM"), windowOf("ATTACKER"), pub.getBlockNumber(),
   ]);
-  return { hasKeys: hasKeys(), explorer: EXPLORER, V, R, contracts: dd.contracts, txs: dd.txs, vKey, rKey, allowance, nonce, vBal, vWin, rWin };
+  return { hasKeys: hasKeys(), explorer: EXPLORER, V, R, contracts: dd.contracts, txs: dd.txs, vKey, rKey, allowance, nonce, vBal, vWin, rWin, block };
 }
 
 async function pqPermit(valueStr: string) {
@@ -109,6 +108,23 @@ async function classical(tokenName: string) {
   }
 }
 
+/** The two real signatures from testnet: the ML-DSA permitPQ and the blocked classical permit. */
+let sigCache: unknown = null;
+async function signatures() {
+  if (sigCache) return sigCache;
+  const txs = d().txs as Record<string, string>;
+  const pqTx = await pub.getTransaction({ hash: txs.pqPermit as Hex });
+  const pq = decodeFunctionData({ abi, data: pqTx.input });
+  const clTx = await pub.getTransaction({ hash: (txs.attackVulnerableWindowClosed ?? txs.attackGatedRevert) as Hex });
+  const cl = decodeFunctionData({ abi, data: clTx.input });
+  const [, , , , v, r, s] = cl.args as readonly [Address, Address, bigint, bigint, number, Hex, Hex];
+  sigCache = {
+    mldsa: { tx: txs.pqPermit, hex: (pq.args as readonly unknown[])[4] as Hex },
+    ecdsa: { tx: clTx.hash, hex: (r + s.slice(2) + v.toString(16).padStart(2, "0")) as Hex },
+  };
+  return sigCache;
+}
+
 const json = (v: unknown) => JSON.stringify(v, (_, x) => (typeof x === "bigint" ? x.toString() : x));
 const body = (req: import("node:http").IncomingMessage) => new Promise<any>((ok) => { let s = ""; req.on("data", (c) => (s += c)); req.on("end", () => { try { ok(JSON.parse(s || "{}")); } catch { ok({}); } }); });
 
@@ -116,14 +132,13 @@ createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://x");
     if (!url.pathname.startsWith("/api/")) {
-      const f = url.pathname.startsWith("/vendor/three/")
-        ? staticFile(THREE_DIR, url.pathname.slice("/vendor/three/".length))
-        : staticFile(UI, url.pathname === "/" ? "index.html" : url.pathname.slice(1));
+      const f = staticFile(UI, url.pathname === "/" ? "index.html" : url.pathname.slice(1));
       if (!f) { res.writeHead(404); return res.end("not found"); }
       res.writeHead(200, { "content-type": f.type, "cache-control": "no-cache" }); return res.end(f.body);
     }
     let out: unknown;
     if (url.pathname === "/api/state") out = await state();
+    else if (url.pathname === "/api/signatures") out = await signatures();
     else if (req.method === "POST" && !hasKeys()) out = { ok: false, blocked: false, reason: "read-only: no .env keys on this machine", steps: [] };
     else if (url.pathname === "/api/pq-permit" && req.method === "POST") out = await pqPermit((await body(req)).value);
     else if (url.pathname === "/api/forged" && req.method === "POST") out = await forged();

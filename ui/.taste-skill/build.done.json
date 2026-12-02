@@ -1,0 +1,11 @@
+{
+ "page": "index.html",
+ "url": null,
+ "root": null,
+ "kind": "software",
+ "category": "gasless post-quantum token approvals",
+ "primary": "Try the testnet demo",
+ "rounds": 3,
+ "start": "2026-12-02T22:17:37.743Z",
+ "by": "gate.mjs --start"
+}

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sky" data-buttons="tonal" data-motion="" class="m-enter mo-js m-enter-done mo-safe" data-mode="dark" style="--g-kl: 0.941; --g-k: 0.941; --g-kp: 0.567; --g-kd: 1.000;" data-tone="dark" data-moments-ready="1" data-ready="1"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QoreGap: post-quantum token approvals for QoreChain developers</title>
+<meta name="description" content="A token permit checked with ML-DSA-87 inside the contract, so owners approve spends without gas and a recovered ECDSA key approves nothing.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QoreGap: post-quantum token approvals for QoreChain developers">
+<meta property="og:description" content="permitPQ verifies a 4,627-byte ML-DSA-87 signature on QoreChain's diana testnet.">
+<meta property="og:image" content="share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#15121d">
+<!-- <link rel="canonical" href="https://[domain]/"> : no domain yet -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&amp;family=JetBrains+Mono:wght@400..500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #15121d; --p-surface: #1d1928; --p-ink: #ebeef4; --p-muted: #a19db3;
+  --p-accent: #8fb3ff; --p-accent-ink: #15121d; --p-action: #8fb3ff; --p-action-ink: #15121d;
+  --p-inv-bg: #ebeef4; --p-inv-surface: #dadce3; --p-inv-ink: #15121d; --p-inv-muted: #5d5c66;
+  --p-inv-accent: #15121d; --p-inv-accent-ink: #ebeef4; --p-inv-action: #15121d; --p-inv-action-ink: #ebeef4;
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/code/fragment.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="http://127.0.0.1:5200/assets/moments/line-carries-colour/moment.css"></head>
+<body>
+<!-- type: software (a developer tool: a post-quantum token permit for QoreChain dApps)
+     deal: hero collage, nav nav-mega, close close-word, footer footer-statement, rhythm space,
+     buttons tonal, mark stack, radius sharp, palette the client's own (void, frost, lattice blue), type host
+     moments: line-carries-colour on #how
+     screens: hero 1, problem 1, demo 1, how 1, deck 1, evidence 1, closing 1 -->
+<header class="nav" data-m-nav="1">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>QoreGap</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#problem">Problem <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><button class="nav__expand" type="button" aria-label="Show Problem links" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">The gap</p>
+              <a href="#problem">Window gate<span>What QoreChain v3.2.8 blocks</span></a>
+              <a href="#how">permitPQ<span>The owner signs with ML-DSA-87</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Try it</p>
+              <a href="#demo">Testnet demo<span>Sign, relay and attack live</span></a>
+              <a href="#evidence">Transactions<span>Every hash on diana</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#deck">
+              <span class="t-card">Pitch deck</span>
+              <span class="t-small muted">Ten slides, with a present mode</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#demo">Demo</a></div>
+      <div class="nav__item"><a class="nav__link" href="#how">Contract</a></div>
+      <div class="nav__item"><a class="nav__link" href="#deck">Deck</a></div>
+      <div class="nav__item"><a class="nav__link" href="#evidence">Evidence</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#demo">Try the testnet demo</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+</header>
+<main id="top">
+  <section class="hero hero--collage is-still is-entered" data-enter="" aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Post-quantum token approvals for QoreChain</h1>
+        <p class="hero__lead">The owner signs a permit with ML-DSA-87 and sends nothing. The token checks the 4,627-byte signature on-chain, so a recovered ECDSA key approves no spend.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#demo">Try the testnet demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a><a class="btn btn--secondary" href="#deck">Read the pitch deck</a></div>
+        <p class="hero__proof">Deployed on the diana testnet, EVM chain 9800.</p>
+      </div>
+      <div class="hero__art span-6 start-7" role="img" aria-label="The ML-DSA-87 signature from the recorded permitPQ transaction, and the steps that approved it" data-ui-pause-room="" style="padding-bottom: calc(44px);">
+        <div class="ly-piece ly-piece--main d-win" aria-hidden="true">
+          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>permitPQ · diana · tx 0x988c…560d</span></div>
+          <div class="d-win__body">
+            <div class="d-side">
+              <span class="is-on"><i></i>Signature</span><span><i></i>Message</span><span><i></i>Key</span><span><i></i>Receipt</span>
+              <span class="d-side__label">Accounts</span><span><i></i>Owner</span><span><i></i>Relayer</span>
+            </div>
+            <div class="d-main">
+              <div class="d-main__head"><h4>ML-DSA-87 signature</h4><span class="d-btn" id="sigLen">4,627 bytes</span></div>
+              <div class="d-tabs"><span class="is-on">Hex</span><span>Public key 2,592</span><span>ECDSA 65</span></div>
+              <div class="hexsheet" id="hex"><span class="r"><b>0000</b>3b e2 89 30 d7 7e 25 cc 73 1a c1 68</span><span class="r"><b>000c</b>0f b6 5d 04 ab 52 f9 a0 47 ee 95 3c</span><span class="r"><b>0018</b>e3 8a 31 d8 7f 26 cd 74 1b c2 69 10</span><span class="r"><b>0024</b>b7 5e 05 ac 53 fa a1 48 ef 96 3d e4</span><span class="r"><b>0030</b>8b 32 d9 80 27 ce 75 1c c3 6a 11 b8</span><span class="r"><b>003c</b>5f 06 ad 54 fb a2 49 f0 97 3e e5 8c</span><span class="r"><b>0048</b>33 da 81 28 cf 76 1d c4 6b 12 b9 60</span><span class="r"><b>0054</b>07 ae 55 fc a3 4a f1 98 3f e6 8d 34</span><span class="r"><b>0060</b>db 82 29 d0 77 1e c5 6c 13 ba 61 08</span><span class="r"><b>006c</b>af 56 fd a4 4b f2 99 40 e7 8e 35 dc</span><span class="r"><b>0078</b>83 2a d1 78 1f c6 6d 14 bb 62 09 b0</span><span class="r"><b>0084</b>57 fe a5 4c f3 9a 41 e8 8f 36 dd 84</span><span class="r"><b>0090</b>2b d2 79 20 c7 6e 15 bc 63 0a b1 58</span><span class="r"><b>009c</b>ff a6 4d f4 9b 42 e9 90 37 de 85 2c</span><span class="r"><b>00a8</b>d3 7a 21 c8 6f 16 bd 64 0b b2 59 00</span><span class="r"><b>00b4</b>a7 4e f5 9c 43 ea 91 38 df 86 2d d4</span><span class="r"><b>00c0</b>7b 22 c9 70 17 be 65 0c b3 5a 01 a8</span><span class="r"><b>00cc</b>4f f6 9d 44 eb 92 39 e0 87 2e d5 7c</span><span class="r"><b>00d8</b>23 ca 71 18 bf 66 0d b4 5b 02 a9 50</span><span class="r"><b>00e4</b>f7 9e 45 ec 93 3a e1 88 2f d6 7d 24</span><span class="r"><b>00f0</b>cb 72 19 c0 67 0e b5 5c 03 aa 51 f8</span><span class="r"><b>00fc</b>9f 46 ed 94 3b e2 89 30 d7 7e 25 cc</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
+          <div class="d-card__row"><h5>Allowance set</h5><span class="d-chip" data-step="" data-step-at="4">Approved</span></div>
+          <div class="d-note__line" data-step=""><i>✓</i><span>Key read from <b>0x…0a02</b></span></div>
+          <div class="d-note__line" data-step=""><i>✓</i><span><b>pqcVerify</b> returned true</span></div>
+          <div class="d-note__line" data-step=""><i>✓</i><span>Owner paid <b>0 gas</b></span></div>
+        </div>
+      <button type="button" class="ui-pause loop-pause ui-pause--below" aria-label="Pause animation" title="Pause animation"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="3.25" width="2.75" height="9.5" rx="0.9"></rect><rect x="9" y="3.25" width="2.75" height="9.5" rx="0.9"></rect></svg></button></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="problem" aria-labelledby="problem-h">
+    <div class="wrap">
+      <div class="grid split">
+        <div class="span-5 stack-6">
+          <h2 id="problem-h">Gasless permits stop being gasless. <span class="muted">QoreChain's gate costs the owner a transaction.</span></h2>
+          <p class="t-lead">Since v3.2.8, a classical permit from a PQ-keyed account only verifies while that owner has an EVM window open. Opening one is a PQ-signed transaction the owner pays for.</p>
+          <a class="link" href="#evidence">See the measured transactions</a>
+        </div>
+        <div class="span-6 start-7">
+          <div class="ui ui-panel gate" role="img" aria-label="Measured on testnet: with the owner's window closed or used up, a classical permit is blocked; only a live window accepts it.">
+            <div class="gate__bar"><span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>ecrecover gate, measured on diana</span></div>
+            <div class="gate__row gate__head"><span>Owner's window</span><span>Tx sent as owner</span><span>Relayed classical permit</span></div>
+            <div class="gate__row"><span>Closed</span><span class="no">Refused</span><span class="no">ECDSAInvalidSignature</span></div>
+            <div class="gate__row"><span>Used up</span><span class="no">Refused</span><span class="no">Blocked</span></div>
+            <div class="gate__row"><span>Live</span><span class="ok">Accepted</span><span class="ok">Accepted</span></div>
+            <div class="gate__foot">
+              <div><b>1</b><span>PQ-signed tx to open a window</span></div>
+              <div><b>2</b><span>secp256k1 permit inside it</span></div>
+              <div><b>3</b><span>Relayer submits</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="demo" aria-labelledby="demo-h">
+    <div class="wrap fillwrap">
+      <div class="grid">
+        <h2 id="demo-h" class="span-5">The testnet demo, live on diana</h2>
+        <p class="span-6 start-7 t-lead muted">Sign and relay sends a real permitPQ transaction through the relayer. The three attacks run as simulations against the deployed contracts.</p>
+      </div>
+      <div class="ui app fill" data-ui-pause-host="">
+        <div class="app__pane app__pane--list">
+          <div class="ui-panel console">
+            <div class="console__bar"><span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>QoreGap / diana 9800</span><span class="ui-spacer"></span><span class="ui-chip" id="netChip">Offline</span></div>
+            <dl class="console__acct" id="owner"><dt>Owner</dt><dd class="noc">The demo server isn't reachable. Start it with npm run dev.</dd></dl>
+            <dl class="console__acct" id="relayer"><dt>Relayer</dt><dd>Loading</dd></dl>
+            <div class="console__allow"><span class="t-label muted">Allowance to relayer</span><b id="allow">…</b><span class="muted" id="nonce"></span></div>
+            <form class="console__sign" id="signForm">
+              <label for="val">Amount in PQP</label>
+              <div class="console__row"><input id="val" name="val" type="text" inputmode="decimal" value="25" autocomplete="off"><button class="btn btn--primary" id="go" type="submit">Sign and relay</button></div>
+            </form>
+            <p class="t-label muted console__label">Attacks</p>
+            <div class="console__atk">
+              <button class="atk" type="button" data-a="classical" data-t="VulnerableToken"><span>Classical permit, window closed</span><em>Simulate</em></button>
+              <button class="atk" type="button" data-a="classical" data-t="PQPermitToken"><span>Classical permit on PQPermitToken</span><em>Simulate</em></button>
+              <button class="atk" type="button" data-a="forged"><span>permitPQ with another ML-DSA key</span><em>Simulate</em></button>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="ui-panel log">
+            <div class="console__bar"><span>Run log</span><span class="ui-spacer"></span><span class="ui-chip ui-chip--plain" id="logState">Idle</span></div>
+            <pre class="log__out" id="log" aria-live="polite">Pick an action on the left.
+Sign and relay writes a transaction; the attacks only simulate.</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse mo-lc is-live mo-lc--base is-open" id="how" data-moment="line-carries-colour" data-moment-opts="{&quot;from&quot;: &quot;base&quot;}" aria-labelledby="how-h" data-moment-mounted="1" style="--mo-cut: 0.0px; --mo-below: 0.0px;">
+    <div class="wrap">
+      <div class="grid split">
+        <div class="span-5 stack-6">
+          <h2 id="how-h" style="">One permit signed with ML-DSA-87. <span class="muted">The relayer pays the gas.</span></h2>
+          <p class="t-lead" style="">permitPQ reads the owner's key from 0x…0a02 and checks the signature with pqcVerify at 0x…0a01. The signed message is a domain prefix plus the usual EIP-712 digest, so nonces stay ERC-2612's.</p>
+          <a class="link" href="#deck" style="">See the attack table in the deck</a>
+        </div>
+        <div class="span-6 start-7">
+          <div class="ui ui-panel ui-code is-ui-held" data-ui="code" role="img" aria-label="Solidity and TypeScript: a token inherits PQSignedPermit, the owner signs pqPermitMessage, anyone calls permitPQ" data-ui-still="">
+            <div class="ui-code__tabs">
+              <span class="ui-code__tab is-on" aria-hidden="true" data-ui-ah="" style=""><i class="ui-code__lang">SOL</i>MyToken.sol</span>
+              <span class="ui-code__tab" aria-hidden="true" data-ui-ah="" style=""><i class="ui-code__lang">TS</i>relay.ts</span>
+              <span class="ui-spacer"></span>
+              <span class="ui-chip ui-chip--plain ui-code__chip" data-code-chip="" aria-hidden="true" data-ui-ah="" style="">27 tests pass</span>
+            </div>
+            <pre class="ui-code__pre"><code><span class="ui-code__ln is-mark" data-n="1" style="" aria-hidden="true" data-ui-ah=""><span class="k">contract</span> <span class="f">MyToken</span> <span class="k">is</span> ERC20, PQSignedPermit {</span>
+<span class="ui-code__ln" data-n="2" style="" aria-hidden="true" data-ui-ah="">  <span class="k">constructor</span>() ERC20(<span class="n">"My"</span>, <span class="n">"MY"</span>) ERC20Permit(<span class="n">"My"</span>) {}</span>
+<span class="ui-code__ln" data-n="3" style="" aria-hidden="true" data-ui-ah="">}</span>
+<span class="ui-code__ln" data-n="4"><span class="c" aria-hidden="true" data-ui-ah="" style="">// owner, offline</span></span>
+<span class="ui-code__ln" data-n="5" data-note="The message starts with qoregap-permit-v1|." style="" aria-hidden="true" data-ui-ah="">msg = <span class="k">await</span> token.<span class="f">pqPermitMessage</span>(owner, spender, v, nonce, dl)</span>
+<span class="ui-code__ln" data-n="6" data-note="A 4,627-byte ML-DSA-87 signature." style="" aria-hidden="true" data-ui-ah="">sig = mldsa87.<span class="f">sign</span>(pqSecretKey, msg)</span>
+<span class="ui-code__ln" data-n="7"><span class="c" aria-hidden="true" data-ui-ah="" style="">// anyone, from a scoped window</span></span>
+<span class="ui-code__ln" data-n="8" data-note="Checked by pqcVerify at 0x…0a01." style="" aria-hidden="true" data-ui-ah=""><span class="k">await</span> token.<span class="f">permitPQ</span>(owner, spender, v, dl, sig)</span></code></pre>
+            <div class="ui-code__hint" data-code-hint=""><span class="ui-dot"></span><span data-code-text="" aria-hidden="true" data-ui-ah="" style="">One base contract to inherit.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  <div class="mo-lc__stage" aria-hidden="true"><div class="mo-lc__cover"></div><div class="mo-lc__line"></div></div></section>
+
+  <section class="section" id="deck" aria-labelledby="deck-h">
+    <div class="wrap fillwrap">
+      <div class="grid">
+        <h2 id="deck-h" class="span-5">The pitch deck, ten slides</h2>
+        <div class="span-6 start-7 deck__ctl">
+          <button class="btn btn--secondary" type="button" id="prev" aria-label="Previous slide" disabled="">Back</button>
+          <span class="deck__count" id="count" aria-live="polite">01 / 10</span>
+          <button class="btn btn--secondary" type="button" id="next" aria-label="Next slide">Next</button>
+          <button class="btn btn--secondary" type="button" id="present">Present full screen</button>
+        </div>
+      </div>
+      <div class="deck fill" id="deckEl" tabindex="0" aria-roledescription="slide deck" aria-label="QoreGap pitch deck">
+        <article class="slide on" data-title="Cover">
+          <p class="slide__k">Build Before Q-Day · Post-Quantum dApp</p>
+          <p class="slide__big">QoreGap</p>
+          <p class="slide__sub">Gasless token approvals for post-quantum accounts on QoreChain.</p>
+          <p class="slide__k slide__foot">ML-DSA-87 · diana testnet · EVM chain 9800</p>
+        </article>
+        <article class="slide" data-title="Problem" inert="">
+          <p class="slide__k">02 · Problem</p>
+          <h3 class="slide__h">Signatures checked inside a contract never pass through the account's PQ lock.</h3>
+          <div class="slide__dg"><div class="dg" data-diagram="" data-layout="free" role="img" aria-label="An attacker holding the owner's secp256k1 key signs a permit offline and relays it; the token's ecrecover accepts it unless QoreChain's window gate stops it." data-tier="n" data-orient="h" data-ground="dark" data-dg-ground="dots" style="--dg-cx: 583px; --dg-cy: 173px;"><svg class="dg-svg" width="1166" height="346" viewBox="0 0 1166 346" aria-hidden="true" focusable="false"><defs><linearGradient id="dgc9" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc10" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc11" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient></defs><g class="dg-edges"><g class="dg-e is-run"><path class="dg-line" d="M271.6 173L380.4 173"></path><path class="dg-lit" d="M271.6 173L380.4 173" stroke-dasharray="0 110.8" style="opacity: 1;"></path><path class="dg-glow" d="M271.6 173L380.4 173" stroke="url(#dgc9)" stroke-dasharray="23.9 235.8" stroke-dashoffset="23.9"></path><path class="dg-comet" d="M271.6 173L380.4 173" stroke="url(#dgc9)" stroke-dasharray="43.5 235.8" stroke-dashoffset="43.5"></path><circle class="dg-spark-halo" r="6" cx="271.6" cy="173" style="opacity: 9.42582e-05;"></circle><circle class="dg-spark" r="2.1" cx="271.6" cy="173" style="opacity: 9.42582e-05;"></circle></g><g class="dg-e"><path class="dg-line" d="M552.4 173L708.7 173"></path><path class="dg-lit" d="M552.4 173L708.7 173" style="opacity: 0;"></path><path class="dg-glow" d="M552.4 173L708.7 173" stroke="url(#dgc10)" stroke-dasharray="34.4 321.3" stroke-dashoffset="321.3"></path><path class="dg-comet" d="M552.4 173L708.7 173" stroke="url(#dgc10)" stroke-dasharray="62.5 321.3" stroke-dashoffset="321.3"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.1" cx="-50" cy="-50"></circle></g><g class="dg-e"><path class="dg-line" d="M853.7 173L886 173Q898 173 898 161L898 105.4Q898 93.4 910 93.4L942.2 93.4"></path><path class="dg-lit" d="M853.7 173L886 173Q898 173 898 161L898 105.4Q898 93.4 910 93.4L942.2 93.4" style="opacity: 0;"></path><path class="dg-glow" d="M853.7 173L886 173Q898 173 898 161L898 105.4Q898 93.4 910 93.4L942.2 93.4" stroke="url(#dgc11)" stroke-dasharray="35 326.3" stroke-dashoffset="326.3"></path><path class="dg-comet" d="M853.7 173L886 173Q898 173 898 161L898 105.4Q898 93.4 910 93.4L942.2 93.4" stroke="url(#dgc11)" stroke-dasharray="63.6 326.3" stroke-dashoffset="326.3"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.1" cx="-50" cy="-50"></circle></g><g class="dg-e is-idle"><path class="dg-line" d="M853.7 173L889.7 173Q901.7 173 901.7 185L901.7 240.6Q901.7 252.6 913.7 252.6L949.7 252.6"></path></g></g><g class="dg-ports"><circle class="dg-port" cx="271.6" cy="173" r="2"></circle><circle class="dg-port" cx="380.4" cy="173" r="2"></circle><circle class="dg-port" cx="552.4" cy="173" r="2"></circle><circle class="dg-port" cx="708.7" cy="173" r="2"></circle><circle class="dg-port" cx="853.7" cy="173" r="2"></circle><circle class="dg-port" cx="942.2" cy="93.4" r="2"></circle><circle class="dg-port" cx="853.7" cy="173" r="2"></circle><circle class="dg-port" cx="949.7" cy="252.6" r="2"></circle></g></svg><div class="dg-nodes" aria-hidden="true"><div class="dg-node dg-node--pill" data-id="k" style="left: 32px; top: 157px;"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:cpu">O</span><span class="dg-label">Owner's ECDSA key</span><span class="dg-meta">recovered</span></div><div class="dg-node dg-node--pill" data-id="p" style="left: 380px; top: 157px;"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:file-text">P</span><span class="dg-label">Permit, signed offline</span></div><div class="dg-node dg-node--pill" data-id="t" style="left: 709px; top: 157px;"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:file-code">T</span><span class="dg-label">Token ecrecover</span></div><div class="dg-node dg-node--pill" data-id="g" style="left: 942px; top: 77px;"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:x">B</span><span class="dg-label">Blocked since v3.2.8</span><span class="dg-st"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.2 5 8.2 9 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div><div class="dg-node dg-node--pill" data-id="d" style="left: 950px; top: 237px;"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:banknote">A</span><span class="dg-label">Allowance to attacker</span></div></div><button class="loop-pause dg-pause" type="button" data-corner="br" aria-pressed="false" aria-label="Pause animation" data-state="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 2.5h2.5v9H3.5zM8 2.5h2.5v9H8z"></path></svg></button></div></div>
+        </article>
+        <article class="slide" data-title="The gate" inert="">
+          <p class="slide__k">03 · QoreChain v3.2.8</p>
+          <h3 class="slide__h">The gate holds. A classical key only counts inside a window its owner opened.</h3>
+          <table class="slide__t"><thead><tr><th>Owner's window</th><th>Tx sent as owner</th><th>Relayed classical permit</th></tr></thead>
+          <tbody><tr><td>Closed</td><td class="ok">Refused</td><td class="ok">Blocked, ECDSAInvalidSignature</td></tr><tr><td>Used up</td><td class="ok">Refused</td><td class="ok">Blocked</td></tr><tr><td>Live</td><td>Accepted, by design</td><td>Accepted, by design</td></tr></tbody></table>
+        </article>
+        <article class="slide" data-title="The cost" inert="">
+          <p class="slide__k">04 · The cost</p>
+          <h3 class="slide__h">A classical permit now needs a window first, so the owner transacts and pays.</h3>
+          <ol class="slide__steps"><li class="hot"><b>Open an EVM window</b><span>PQ-signed tx, the owner pays fees</span></li><li><b>Sign the permit</b><span>secp256k1, inside the window</span></li><li><b>Relayer submits it</b><span>as before</span></li></ol>
+        </article>
+        <article class="slide" data-title="Solution" inert="">
+          <p class="slide__k">05 · PQSignedPermit</p>
+          <h3 class="slide__h">The owner signs once with ML-DSA-87, offline. Anyone relays it.</h3>
+          <div class="slide__dg"><div class="dg" data-diagram="" data-layout="lanes" role="img" aria-label="The owner's ML-DSA-87 signature goes to permitPQ, which reads the key from 0x0a02, verifies with 0x0a01 and sets the allowance." data-tier="l" data-orient="h" data-ground="dark" data-dg-ground="dots" style="--dg-cx: 537px; --dg-cy: 173px;"><svg class="dg-svg" width="1166" height="346" viewBox="0 0 1166 346" aria-hidden="true" focusable="false"><defs><radialGradient id="dgh12"><stop offset="0" class="dg-halo__in"></stop><stop offset="1" class="dg-halo__out"></stop></radialGradient><linearGradient id="dgc13" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc14" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc15" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient><linearGradient id="dgc16" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="dg-c0"></stop><stop offset="0.55" class="dg-c1"></stop><stop offset="1" class="dg-c2"></stop></linearGradient></defs><circle class="dg-halo" cx="537" cy="173" r="103.8" fill="url(#dgh12)"></circle><g class="dg-edges"><g class="dg-e is-run"><path class="dg-line" d="M354 173L494 173"></path><path class="dg-lit" d="M354 173L494 173" stroke-dasharray="0.1 142" style="opacity: 1;"></path><path class="dg-glow" d="M354 173L494 173" stroke="url(#dgc13)" stroke-dasharray="30.8 292" stroke-dashoffset="30.7"></path><path class="dg-comet" d="M354 173L494 173" stroke="url(#dgc13)" stroke-dasharray="56 292" stroke-dashoffset="55.9"></path><circle class="dg-spark-halo" r="6" cx="354.1" cy="173" style="opacity: 0.00520693;"></circle><circle class="dg-spark" r="2.4" cx="354.1" cy="173" style="opacity: 0.00520693;"></circle></g><g class="dg-e"><path class="dg-line" d="M580 173L638 173Q650 173 650 161L650 78Q650 66 662 66L720 66"></path><path class="dg-lit" d="M580 173L638 173Q650 173 650 161L650 78Q650 66 662 66L720 66" style="opacity: 0;"></path><path class="dg-glow" d="M580 173L638 173Q650 173 650 161L650 78Q650 66 662 66L720 66" stroke="url(#dgc14)" stroke-dasharray="52.4 468.3" stroke-dashoffset="468.3"></path><path class="dg-comet" d="M580 173L638 173Q650 173 650 161L650 78Q650 66 662 66L720 66" stroke="url(#dgc14)" stroke-dasharray="95.2 468.3" stroke-dashoffset="468.3"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.4" cx="-50" cy="-50"></circle></g><g class="dg-e"><path class="dg-line" d="M580 173L720 173"></path><path class="dg-lit" d="M580 173L720 173" style="opacity: 0;"></path><path class="dg-glow" d="M580 173L720 173" stroke="url(#dgc15)" stroke-dasharray="30.8 292" stroke-dashoffset="292"></path><path class="dg-comet" d="M580 173L720 173" stroke="url(#dgc15)" stroke-dasharray="56 292" stroke-dashoffset="292"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.4" cx="-50" cy="-50"></circle></g><g class="dg-e"><path class="dg-line" d="M580 173L638 173Q650 173 650 185L650 268Q650 280 662 280L720 280"></path><path class="dg-lit" d="M580 173L638 173Q650 173 650 185L650 268Q650 280 662 280L720 280" style="opacity: 0;"></path><path class="dg-glow" d="M580 173L638 173Q650 173 650 185L650 268Q650 280 662 280L720 280" stroke="url(#dgc16)" stroke-dasharray="52.4 468.3" stroke-dashoffset="468.3"></path><path class="dg-comet" d="M580 173L638 173Q650 173 650 185L650 268Q650 280 662 280L720 280" stroke="url(#dgc16)" stroke-dasharray="95.2 468.3" stroke-dashoffset="468.3"></path><circle class="dg-spark-halo" r="6" cx="-50" cy="-50"></circle><circle class="dg-spark" r="2.4" cx="-50" cy="-50"></circle></g></g><g class="dg-ports"><circle class="dg-port" cx="354" cy="173" r="2"></circle><circle class="dg-port" cx="494" cy="173" r="2"></circle><circle class="dg-port" cx="580" cy="173" r="2"></circle><circle class="dg-port" cx="720" cy="66" r="2"></circle><circle class="dg-port" cx="580" cy="173" r="2"></circle><circle class="dg-port" cx="720" cy="173" r="2"></circle><circle class="dg-port" cx="580" cy="173" r="2"></circle><circle class="dg-port" cx="720" cy="280" r="2"></circle></g></svg><div class="dg-nodes" aria-hidden="true"><div class="dg-node dg-node--card" data-id="owner-signs" style="left: 209px; top: 148px;"><span class="dg-logo"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:pen-line">O</span></span><span class="dg-txt"><span class="dg-label">Owner signs</span><span class="dg-sub">4,627 bytes</span></span></div><div class="dg-node dg-node--core is-ink" data-id="permitpq" style="left: 494px; top: 135px;"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:file-code">P</span><span class="dg-cap dg-cap--in"><span class="dg-cap__l">permitPQ</span></span></div><div class="dg-node dg-node--card" data-id="pqckeystatus" style="left: 720px; top: 41px;"><span class="dg-logo"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:database">P</span></span><span class="dg-txt"><span class="dg-label">pqcKeyStatus</span><span class="dg-sub">0x…0a02, 2,592-byte key</span></span><span class="dg-st"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.2 5 8.2 9 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div><div class="dg-node dg-node--card" data-id="pqcverify" style="left: 720px; top: 148px;"><span class="dg-logo"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:check">P</span></span><span class="dg-txt"><span class="dg-label">pqcVerify</span><span class="dg-sub">0x…0a01, returns true</span></span><span class="dg-st"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.2 5 8.2 9 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div><div class="dg-node dg-node--card" data-id="allowance-set" style="left: 720px; top: 255px;"><span class="dg-logo"><span class="dg-ic dg-ic--text dg-ic--missing" data-icon="ui:banknote">A</span></span><span class="dg-txt"><span class="dg-label">Allowance set</span><span class="dg-sub">owner sent nothing</span></span><span class="dg-st"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.2 5 8.2 9 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div></div><button class="loop-pause dg-pause" type="button" data-corner="br" aria-pressed="false" aria-label="Pause animation" data-state="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 2.5h2.5v9H3.5zM8 2.5h2.5v9H8z"></path></svg></button></div></div>
+        </article>
+        <article class="slide" data-title="Attacks" inert="">
+          <p class="slide__k">06 · Every attack we tried</p>
+          <table class="slide__t slide__t--sm"><thead><tr><th>Attempt</th><th>Result</th><th>What stops it</th></tr></thead><tbody>
+            <tr><td>Classical permit, plain token, window closed</td><td class="ok">ECDSAInvalidSignature</td><td>QoreChain's ecrecover gate</td></tr>
+            <tr><td>Classical permit on PQPermitToken</td><td class="ok">NoPQConsent</td><td>Consent gate on the classical path</td></tr>
+            <tr><td>permitPQ signed with another ML-DSA key</td><td class="ok">InvalidPQSignature</td><td>Key read on-chain, checked by 0x…0a01</td></tr>
+            <tr><td>Signature over the bare digest</td><td class="ok">InvalidPQSignature</td><td>Domain prefix qoregap-permit-v1|</td></tr>
+            <tr><td>Replay, or a changed spender or amount</td><td class="ok">InvalidPQSignature</td><td>Nonce and EIP-712 digest</td></tr>
+            <tr><td>Relayer sends elsewhere or deploys</td><td class="ok">Refused by the chain</td><td>Scoped window, allowedTargets</td></tr>
+            <tr><td>Precompile switched off</td><td class="ok">PQPrecompileUnavailable</td><td>Fails closed</td></tr>
+          </tbody></table>
+        </article>
+        <article class="slide" data-title="Proof" inert="">
+          <p class="slide__k">07 · Running on testnet</p>
+          <dl class="slide__facts"><div><dt>Transactions from the owner</dt><dd>0</dd></div><div><dt>ML-DSA-87 signature</dt><dd>4,627 B</dd></div><div><dt>Public key, read on-chain</dt><dd>2,592 B</dd></div><div><dt>QCAI stage 2</dt><dd>85/100</dd></div><div><dt>Foundry tests</dt><dd>27</dd></div></dl>
+          <p class="slide__mono">permitPQ tx 0x988c41f23124463948dcb7b74ed28c7adba492078db1999b6e1f0b148c8a560d</p>
+        </article>
+        <article class="slide" data-title="Adopt" inert="">
+          <p class="slide__k">08 · Adopt it</p>
+          <h3 class="slide__h">Inheriting PQSignedPermit keeps the ERC-2612 digest and nonces</h3>
+          <pre class="slide__code">contract MyToken is ERC20, PQSignedPermit {
+  constructor() ERC20("My", "MY") ERC20Permit("My") {}
+}</pre>
+          <p class="slide__p">The classical permit stays consent-gated, so the token is safe on chains without QoreChain's gate too.</p>
+        </article>
+        <article class="slide" data-title="Built on" inert="">
+          <p class="slide__k">09 · Built on QoreChain</p>
+          <ul class="slide__list">
+            <li><b>PQC precompiles</b><span>0x…0a02 key status and 0x…0a01 ML-DSA verify, called from Solidity</span></li>
+            <li><b>@qorechain/sdk</b><span>Key registration with proof of possession, scoped EVM windows</span></li>
+            <li><b>@qorechain/pqc</b><span>ML-DSA-87 signing, checked against the live precompile</span></li>
+            <li><b>QCAI audit</b><span>Two stages, 75 then 85 out of 100</span></li>
+            <li><b>qoregap-scan</b><span>Finds in-contract signature paths that need migrating</span></li>
+          </ul>
+        </article>
+        <article class="slide" data-title="Limits and next" inert="">
+          <p class="slide__k">10 · Limits and next</p>
+          <div class="slide__two">
+            <ul class="slide__list"><li><b>Testnet only</b><span>The PQC precompiles need a governance proposal for mainnet</span></li><li><b>Relayer costs</b><span>It pays gas and needs its own PQ key and window</span></li><li><b>Wallets</b><span>None can produce the permit message yet</span></li></ul>
+            <ul class="slide__list"><li><b>Wallet signing</b><span>qoregap-permit-v1 through QoreX</span></li><li><b>Permit2 module</b><span>Universal approvals with a PQ path</span></li><li><b>Open relayers</b><span>Paid in the token being approved</span></li></ul>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="evidence" aria-labelledby="evidence-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="evidence-h" class="span-5">Contracts and transactions on diana</h2>
+        <p class="span-6 start-7 t-lead muted">Every hash opens in the QoreChain explorer. Switch it to Testnet first.</p>
+      </div>
+      <div class="ev" id="ev"><div class="ev__row"><span>Loading from the demo server</span><span></span></div></div>
+    </div>
+  </section>
+</main>
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Run the permit yourself</h2><p class="t-lead">npm install, npm run dev, then open port 5173.</p></div>
+        <a class="btn btn--primary" href="#demo">Try the testnet demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">QoreGap</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>QoreGap</a>
+          <p class="footer__lede">ML-DSA-87 token permits for QoreChain, built for Build Before Q-Day.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="#problem">Problem</a></li><li><a href="#how">Contract</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Try</h3><ul><li><a href="#demo">Demo</a></li><li><a href="#deck">Deck</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Proof</h3><ul><li><a href="#evidence">Evidence</a></li><li><a href="https://explore.qore.network/tx/0x988c41f23124463948dcb7b74ed28c7adba492078db1999b6e1f0b148c8a560d">permitPQ tx</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>© 2026 QoreGap. Testnet only; the PQC precompiles are not on mainnet.</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module" src="app.js"></script>
+
+
+</body></html>

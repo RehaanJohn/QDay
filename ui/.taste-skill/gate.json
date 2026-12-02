@@ -1,0 +1,38 @@
+{
+ "start": "2026-12-02T22:17:37.743Z",
+ "round": 0,
+ "idle": 0,
+ "errors": 0,
+ "status": "done",
+ "history": [
+  {
+   "at": "2026-12-02T22:31:40.771Z",
+   "mode": "done",
+   "status": "done",
+   "reason": "user rejected the kit design as AI slop and chose a custom terminal design outside the skill",
+   "round": 0
+  },
+  {
+   "at": "2026-12-02T22:31:59.740Z",
+   "mode": "hook",
+   "host": "claude",
+   "decision": "allow",
+   "reason": "no build is active here",
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "index.html",
+  "url": null,
+  "root": null,
+  "kind": "software",
+  "category": "gasless post-quantum token approvals",
+  "primary": "Try the testnet demo",
+  "rounds": 3,
+  "start": "2026-12-02T22:17:37.743Z",
+  "by": "gate.mjs --start"
+ },
+ "doneReason": "user rejected the kit design as AI slop and chose a custom terminal design outside the skill",
+ "at": "2026-12-02T22:31:40.800Z"
+}
