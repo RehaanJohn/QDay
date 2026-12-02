@@ -47,6 +47,7 @@ export const tokenAbi = parseAbi([
   "error NoPQConsent(address signer, bytes32 digest)",
   "error ERC2612InvalidSigner(address signer, address owner)",
   "error ERC2612ExpiredSignature(uint256 deadline)",
+  "error ECDSAInvalidSignature()",
 ]);
 
 export const pqcStatusAbi = parseAbi([

@@ -3,14 +3,14 @@
 ## Fast path: SDK, no CLI (recommended)
 
 ```bash
-npx tsx demo/setup.ts init             # fresh TEST identities into .env (seed + independent PQC secret per actor)
-npx tsx demo/setup.ts status           # prints qor1 addresses
+npm run setup -- init             # fresh TEST identities into .env (seed + independent PQC secret per actor)
+npm run setup -- status           # prints qor1 addresses
 #   -> fund BOTH qor1 addresses at https://dashboard.qorechain.io/faucet
-npx tsx demo/setup.ts register         # ML-DSA-87 registration (first tx of each account)
-npx tsx demo/setup.ts window-attacker  # PQ-signed EVM window for the attacker
+npm run setup -- register         # ML-DSA-87 registration (first tx of each account)
+npm run setup -- window-attacker  # PQ-signed EVM window for the attacker/relayer
 npm run build:contracts && npm run deploy && npm run demo:check
-npm run demo:attack && npm run demo:gated && npm run demo:pq
-npx tsx demo/setup.ts window-victim && npm run demo:legit && npx tsx demo/setup.ts close-victim
+npm run demo:pq && npm run demo:attack && npx tsx demo/07-exhausted-window.ts && npm run demo:gated
+npm run setup -- window-victim && npm run demo:race && npm run demo:legit && npm run setup -- close-victim
 ```
 
 Everything below is the equivalent manual CLI path, kept as a fallback.

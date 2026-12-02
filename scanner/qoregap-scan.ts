@@ -127,7 +127,7 @@ if (json) {
 } else {
   const c = (code: string, s: string) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
   const sevColor = { Critical: "1;31", High: "31", Medium: "33" } as const;
-  console.log(c("1", "\nqoregap-scan: signature-auth paths that bypass account-level PQ enforcement\n"));
+  console.log(c("1", "\nqoregap-scan: in-contract signature-auth paths (need a live PQ window on QoreChain; Q-Day exposed elsewhere)\n"));
   if (!findings.length) console.log("  no candidates found");
   const pad = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s.padEnd(n));
   console.log(c("2", `  ${pad("LOCATION", 44)} ${pad("CONTRACT.FN", 30)} ${pad("PATTERN", 28)} ${pad("SEVERITY", 9)} STATUS`));
