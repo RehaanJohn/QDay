@@ -81,6 +81,16 @@ qorechaind tx pqc close-evm-window --from victim --chain-id $QCHAIN --node $QNOD
 qorechaind tx pqc cosign close.json --from victim --pqc-key victim-mldsa --chain-id $QCHAIN --node $QNODE
 ```
 
+## 7. Gasless PQ permit (no window needed for V)
+
+Point `.env` at V's ML-DSA key file from step 3 (`VICTIM_PQ_SK_FILE=~/.qorechaind/pqc/victim-mldsa.dilithium`), then:
+
+```bash
+npm run demo:pq
+```
+
+The script finds the key layout automatically and checks it against V's on-chain pubkey. If it prints "could not derive a secret key", send Person A the output of `ls -l ~/.qorechaind/pqc/` and `head -c 64 <file> | xxd`. **Never paste the key itself into chat.**
+
 Save the window open/close Cosmos tx hashes too (they go in the README as "the PQ-signed tx").
 
 ## Errors you may see

@@ -35,7 +35,7 @@ const PATTERNS: { re: RegExp; name: string; severity: Severity }[] = [
   { re: /\bisValidSignature(Now)?\b|\bSignatureChecker\b/, name: "ERC-1271 / SignatureChecker", severity: "High" },
   { re: /\bEIP712\b|\b_hashTypedDataV4\b/, name: "EIP-712 typed data", severity: "Medium" },
 ];
-const MITIGATION = /\b(_consumeConsent|PQGatedPermit|PQConsent)\b/;
+const MITIGATION = /\b(_consumeConsent|PQGatedPermit|PQConsent|PQSignedPermit|pqcVerify)\b/;
 const SKIP_DIRS = new Set(["node_modules", "lib", "out", "cache", ".git", "broadcast", ".next"]);
 
 /** Replace comments and string contents with spaces, keeping offsets/line numbers stable. */
@@ -135,7 +135,7 @@ if (json) {
     const loc = pad(`${f.file}:${f.line}`, 44);
     const where = pad(`${f.contract ?? "-"}.${f.fn ?? "-"}`, 30);
     const sev = c(f.mitigated ? "2" : sevColor[f.severity], pad(f.severity, 9));
-    const status = f.mitigated ? c("32", "MITIGATED (PQConsent)") : c(sevColor[f.severity], "EXPOSED");
+    const status = f.mitigated ? c("32", "MITIGATED (PQ-gated)") : c(sevColor[f.severity], "EXPOSED");
     console.log(`  ${loc} ${where} ${pad(f.pattern, 28)} ${sev} ${status}`);
   }
   console.log(

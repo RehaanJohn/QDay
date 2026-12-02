@@ -15,7 +15,7 @@ d.accounts = { victim: victim().address, attacker: attacker().address, deployer:
 const w = wallet(deployer());
 console.log(c.bold(`deployer ${deployer().address}  balance ${await pub.getBalance({ address: deployer().address })}`));
 
-for (const name of ["VulnerableToken", "GatedToken"]) {
+for (const name of ["VulnerableToken", "GatedToken", "PQPermitToken"]) {
   step(`deploy ${name}(holder=victim, supply=1000e18)`);
   const { abi, bytecode } = artifact(name);
   const hash = await w.deployContract({ abi, bytecode, args: [victim().address, parseEther("1000")] });

@@ -42,5 +42,10 @@ Window scope matters too: a victim who leaves a broad, long EVM window open has,
 ## UX cost
 `permit` becomes two steps (registerConsent tx, then permit). **Gasless approvals are lost.** This is deliberate: a signature that never touches the PQ key can't be allowed to move funds.
 
-## Future work: gasless and PQ
-QoreChain testnet exposes a PQC Verify precompile (`0x…0a01`) and a Key Status precompile (`0x…0a02`, which returns the registered ML-DSA pubkey). A `PQSignedPermit` could verify an ML-DSA-87 signature over the permit digest against the owner's registered key, restoring gasless permits (around 90k gas). These precompiles are active on testnet only, so we left it out of the core fix.
+## Gasless variant: `PQSignedPermit`
+`permitPQ` verifies an ML-DSA-87 signature over the standard permit digest against the owner's **registered** key: Key Status precompile `0x…0a02`, then Verify precompile `0x…0a01`. Properties:
+- **Replay:** nonce consumed via OZ `_useNonce`. The digest binds chainId, contract, spender, value and deadline.
+- **Key source:** the pubkey is read from the chain's PQC module, never supplied by the caller, and must have `possessionProven`.
+- **Fail-closed:** inactive precompiles return success with empty data, so return lengths are checked and the call reverts.
+- **Dependency:** precompile activation is a governance parameter. It's active on testnet only as of Dec 2026. If governance deactivates them, `permitPQ` stops working (fails closed), and classical `permit` stays consent-gated.
+- **Cost:** about 300k+ gas for the relayer.
