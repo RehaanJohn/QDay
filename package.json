@@ -6,12 +6,24 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:contracts": "cd contracts && forge build",
+    "test:contracts": "cd contracts && forge test -vv",
+    "scan": "tsx scanner/qoregap-scan.ts",
+    "deploy": "tsx demo/00-deploy.ts",
+    "demo:check": "tsx demo/01-check.ts",
+    "demo:attack": "tsx demo/02-attack-vulnerable.ts",
+    "demo:gated": "tsx demo/03-attack-gated.ts",
+    "demo:legit": "tsx demo/04-legit-flow.ts"
   },
   "dependencies": {
+    "@openzeppelin/contracts": "^5.1.0",
+    "bech32": "^2.0.0",
+    "dotenv": "^18.0.10",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "viem": "^2.58.8"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -21,6 +33,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

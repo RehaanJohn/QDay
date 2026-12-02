@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QoreGap: closing the `ecrecover` hole in post-quantum EVM accounts
 
-## Getting Started
+> **Build Before Q-Day** · Protocol Builders · QoreChain testnet (`qorechain-diana`, EVM chainId 9800)
 
-First, run the development server:
+QoreChain requires an ML-DSA-87 key (via an EVM authorisation window) before an account can send an EVM transaction. But many contracts authenticate users with a signature verified **inside** the EVM: ERC-2612 `permit`, EIP-712 orders, Permit2-style flows, `ecrecover`. A Q-Day attacker holding only a victim's **classical** key can sign a permit offline, and **any** account can relay it. The victim's account never transacts, so the PQ requirement never fires.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+QoreGap:
+1. **Proves it on testnet** with real tx hashes: a PQ-protected account is drained through `permit`.
+2. **Fixes it** with `PQConsent` / `PQGatedPermit`, a drop-in Solidity mixin. A classical signature only counts after the owner pre-registers its digest in a normal (on QoreChain, PQ-authorised) transaction.
+3. **Finds it** with `qoregap-scan`, a heuristic scanner that lists signature-auth paths in any Solidity codebase.
+
+**Honest framing:** this gap is publicly known and under discussion for Ethereum (EIP-8151, ethresear.ch). Our contribution is a working exploit-and-fix on a chain that already enforces PQ at the account layer, plus tooling. The fix **costs gasless approvals**. See [docs/threat-model.md](docs/threat-model.md).
+
+## On-chain evidence (testnet)
+
+<!-- filled from deployments/testnet.json -->
+| What | Hash / address |
+|---|---|
+| VulnerableToken | `TBD` |
+| GatedToken | `TBD` |
+| V sends a tx with stolen classical key | refused: `no open EVM authorisation window` |
+| Attack on VulnerableToken (permit → transferFrom) | `TBD` |
+| Same attack on GatedToken (reverts `NoPQConsent`) | `TBD` |
+| V registers consent (PQ-windowed tx) | `TBD` |
+| Legit permit after consent | `TBD` |
+
+Explorer: https://explore.qore.network (Testnet toggle).
+
+## The fix in one line
+
+```solidity
+contract MyToken is ERC20, PQGatedPermit {   // was: ERC20, ERC20Permit
+    constructor() ERC20("My", "MY") ERC20Permit("My") {}
+}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```solidity
+// owner, in a normal tx (PQ-authorised on QoreChain):
+token.registerConsent(token.permitDigest(owner, spender, value, token.nonces(owner), deadline));
+// anyone, later:
+token.permit(owner, spender, value, deadline, v, r, s);   // consumes consent, single use
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+For other signature paths (vaults, order books), inherit `PQConsent` and call `_consumeConsent(signer, digest)` before accepting the signature.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Quickstart
 
-## Learn More
+Requirements: Node ≥ 20, [Foundry](https://getfoundry.sh).
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+cd contracts && forge install foundry-rs/forge-std --no-git && cd ..
+npm run test:contracts         # Foundry tests: attack, fix, single-use, replay, revoke, expiry, front-run, fuzz
+npm run scan -- contracts/src scanner/fixtures
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Run the testnet demo
+See [docs/runbook.md](docs/runbook.md) for account creation, ML-DSA registration and EVM windows (`qorechaind` release binary). Then:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cp .env.example .env           # test keys only
+npm run build:contracts && npm run deploy
+npm run demo:check             # PQ key status via precompile 0x…0a02
+npm run demo:attack            # 1) direct tx as V refused  2) permit drain succeeds
+npm run demo:gated             # same attack reverts NoPQConsent
+npm run demo:legit             # V registers consent, permit works
+```
 
-## Deploy on Vercel
+## Scanner
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+npx tsx scanner/qoregap-scan.ts <paths...> [--json] [--no-color]
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Pattern | Severity |
+|---|---|
+| `ecrecover(` | Critical |
+| `ECDSA.recover` / `tryRecover` | Critical |
+| `ERC20Permit` / `permit(` | High |
+| `isValidSignature` / `SignatureChecker` | High |
+| `EIP712` / `_hashTypedDataV4` | Medium |
+| `PQConsent` / `_consumeConsent` in the same function or contract | → Mitigated |
+
+Exits 1 on any unmitigated Critical/High finding, so it works as a CI gate. **It is a heuristic** (regex plus brace matching, no parser): it finds candidates, and a human must triage them. It is not sound or complete.
+
+## Layout
+
+```
+contracts/src/    PQConsent.sol, PQGatedPermit.sol, VulnerableToken.sol, GatedToken.sol
+contracts/test/   Foundry tests
+scanner/          qoregap-scan.ts + fixtures (raw ecrecover vault, Permit2-like, ERC-1271, safe)
+demo/             viem scripts 00-04 + keys.ts
+deployments/      testnet.json (addresses + tx hashes)
+docs/             threat-model.md, runbook.md
+```
+
+## Limits
+- Only protects contracts that adopt it. Immutable contracts (DAI, Permit2) can't.
+- No gasless permit. Two steps: consent tx, then permit.
+- Security depends on QoreChain's EVM-window enforcement, which is governance-controlled.
+- The scanner is heuristic.
+
+## Credits
+OpenZeppelin Contracts v5 (ERC20, ERC20Permit, EIP712) · Foundry / forge-std · viem · QoreChain docs and `qorechaind`. MIT licensed.

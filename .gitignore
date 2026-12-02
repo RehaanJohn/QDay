@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+!.env.example
+
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/

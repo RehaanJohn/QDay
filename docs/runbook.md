@@ -1,0 +1,89 @@
+# Testnet runbook (Person B)
+
+All commands are from docs.qorechain.io (`/developer-guide/evm-window-reference`, `/getting-started/first-transaction`). Testnet = `qorechain-diana`, EVM chainId 9800. **Test keys only.**
+
+```bash
+export QNODE=https://rpc-testnet.qore.host:443
+export QCHAIN=qorechain-diana
+```
+
+`qorechaind` must be the **release binary** from https://download.qore.host (the source build can't run `pqc gen-key`/`cosign`).
+
+## 1. Create the two accounts (V = victim, A = attacker)
+
+```bash
+qorechaind keys add victim      # SAVE the mnemonic
+qorechaind keys add attacker    # SAVE the mnemonic
+qorechaind keys show victim -a  # qor1...
+```
+
+Derive each EVM key from its mnemonic and **check the qor1 matches**:
+
+```bash
+npx tsx demo/keys.ts "<victim mnemonic>"
+npx tsx demo/keys.ts "<attacker mnemonic>"
+```
+
+If the qor1 addresses don't match, the CLI key isn't coin-60 (eth_secp256k1). Stop and ping A. The EVM window only works with coin-60 keys.
+
+Put the privkeys in `.env` (copy `.env.example`). **Never commit `.env`.**
+
+## 2. Fund both (faucet)
+
+https://dashboard.qorechain.io/faucet: paste the **qor1** address (the form rejects 0x). 100 QOR per claim, 1 claim per 24h per account. If you need a third account, use the deployer = attacker (default).
+
+## 3. Register ML-DSA-87 for BOTH accounts (must be each account's FIRST tx)
+
+```bash
+qorechaind tx pqc gen-key victim-mldsa          # prints public key hex
+qorechaind tx pqc register-key-v2 dilithium5 <PUBKEY_HEX> hybrid \
+  --from victim --pqc-key victim-mldsa --chain-id $QCHAIN --node $QNODE --gas 600000 --fees 90000uqor
+qorechaind query pqc account <victim qor1> --node $QNODE
+
+# same for attacker:
+qorechaind tx pqc gen-key attacker-mldsa
+qorechaind tx pqc register-key-v2 dilithium5 <PUBKEY_HEX> hybrid \
+  --from attacker --pqc-key attacker-mldsa --chain-id $QCHAIN --node $QNODE --gas 600000 --fees 90000uqor
+```
+
+Verify with `npm run demo:check`: both should show `PQ key: REGISTERED alg=… pubkey=2592B`.
+
+## 4. Open an EVM window for the ATTACKER (deploys + attack txs come from A)
+
+```bash
+qorechaind tx pqc open-evm-window 7200 50 100qor --from attacker --chain-id $QCHAIN --node $QNODE \
+  --gas 400000 --fees 80000uqor --generate-only > window-a.json
+qorechaind tx pqc cosign window-a.json --from attacker --pqc-key attacker-mldsa --chain-id $QCHAIN --node $QNODE
+curl -s https://api-testnet.qore.host/qorechain/pqc/v1/evm_window/<attacker qor1>
+```
+
+(`cosign` signs with ML-DSA and broadcasts. 7200 blocks, 50 txs, 100 QOR max value.)
+
+## 5. Deploy + attack (V's window must be CLOSED / never opened)
+
+```bash
+npm run build:contracts
+npm run deploy        # writes deployments/testnet.json
+npm run demo:check
+npm run demo:attack   # step 1 must show "REFUSED"; step 2 drains V
+npm run demo:gated    # reverts NoPQConsent
+```
+
+## 6. Legit flow: open a SHORT window for the VICTIM
+
+```bash
+qorechaind tx pqc open-evm-window 600 3 1qor --from victim --chain-id $QCHAIN --node $QNODE \
+  --gas 400000 --fees 80000uqor --generate-only > window-v.json
+qorechaind tx pqc cosign window-v.json --from victim --pqc-key victim-mldsa --chain-id $QCHAIN --node $QNODE
+npm run demo:legit
+# then close it again:
+qorechaind tx pqc close-evm-window --from victim --chain-id $QCHAIN --node $QNODE --gas 400000 --fees 40000uqor --generate-only > close.json
+qorechaind tx pqc cosign close.json --from victim --pqc-key victim-mldsa --chain-id $QCHAIN --node $QNODE
+```
+
+Save the window open/close Cosmos tx hashes too (they go in the README as "the PQ-signed tx").
+
+## Errors you may see
+- `no open EVM authorisation window` (pqc code 26): the sender has no window. Expected for V in step 5.
+- `EVM authorisation window exhausted` (code 27): open a new window.
+- Over JSON-RPC there's no codespace, so match on the text.
