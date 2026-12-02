@@ -98,6 +98,7 @@ cd contracts && forge install foundry-rs/forge-std --no-git && cd ..
 npm run test:contracts                       # 22 Foundry tests
 npm run scan -- contracts/src scanner/fixtures
 npm run probe:pqc                            # checks @qorechain/pqc signatures against the live testnet precompile
+npm run demo:check                           # read-only, no keys: PQ key status via 0x…0a02, balances, the permitPQ allowance
 ```
 
 ### Reproduce the testnet demo
