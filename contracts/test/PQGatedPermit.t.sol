@@ -6,6 +6,7 @@ import {VulnerableToken} from "../src/VulnerableToken.sol";
 import {GatedToken} from "../src/GatedToken.sol";
 import {PQConsent} from "../src/PQConsent.sol";
 import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract PQGatedPermitTest is Test {
     uint256 constant SUPPLY = 1000 ether;
@@ -80,8 +81,9 @@ contract PQGatedPermitTest is Test {
     }
 
     /// (b) with consent: succeeds
-    function test_b_permitWithConsentSucceeds() public {
+    function test_b_permitWithConsentSucceedsFromUnrelatedRelayer() public {
         address spender = makeAddr("spender");
+        address relayer = makeAddr("relayer");
         uint256 deadline = block.timestamp + 1 hours;
         (bytes32 digest, uint8 v, bytes32 r, bytes32 s) = _sign(gated, spender, 100 ether, 0, deadline);
 
@@ -89,9 +91,12 @@ contract PQGatedPermitTest is Test {
         gated.registerConsent(digest);
         assertTrue(gated.hasConsent(victim, digest));
 
-        vm.prank(spender);
+        vm.expectEmit(true, true, false, true, address(gated));
+        emit IERC20.Approval(victim, spender, 100 ether);
+        vm.prank(relayer);
         gated.permit(victim, spender, 100 ether, deadline, v, r, s);
         assertEq(gated.allowance(victim, spender), 100 ether);
+        assertEq(gated.nonces(victim), 1);
         assertFalse(gated.hasConsent(victim, digest));
     }
 

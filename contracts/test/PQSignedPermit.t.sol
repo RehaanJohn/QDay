@@ -34,10 +34,11 @@ contract PQSignedPermitTest is Test {
     address victim;
     address relayer = makeAddr("relayer");
     address spender = makeAddr("spender");
-    bytes pqPub = hex"5eed0001";
+    bytes pqPub = new bytes(2592);
     PQPermitToken token;
 
     function setUp() public {
+        pqPub[0] = 0x5e;
         victim = vm.addr(victimPk);
         token = new PQPermitToken(victim, 1000 ether);
         vm.etch(VERIFY, address(new MockVerify()).code);
@@ -77,9 +78,13 @@ contract PQSignedPermitTest is Test {
     function test_replayFails() public {
         uint256 deadline = block.timestamp + 1 hours;
         bytes memory sig = _pqSign(pqPub, token.permitDigest(victim, spender, 50 ether, 0, deadline));
+        vm.prank(relayer);
         token.permitPQ(victim, spender, 50 ether, deadline, sig);
+        vm.prank(makeAddr("secondRelayer"));
         vm.expectRevert(abi.encodeWithSelector(PQSignedPermit.InvalidPQSignature.selector, victim));
         token.permitPQ(victim, spender, 50 ether, deadline, sig);
+        assertEq(token.allowance(victim, spender), 50 ether);
+        assertEq(token.nonces(victim), 1);
     }
 
     function test_wrongKeyFails() public {
@@ -124,6 +129,48 @@ contract PQSignedPermitTest is Test {
         bytes memory sig = _pqSign(pqPub, token.permitDigest(victim, spender, 50 ether, 0, deadline));
         vm.expectRevert(PQSignedPermit.PQPrecompileUnavailable.selector);
         token.permitPQ(victim, spender, 50 ether, deadline, sig);
+    }
+
+    function test_keyStatusRejectsTruncatedKey() public {
+        vm.mockCall(
+            STATUS,
+            abi.encodeWithSignature("pqcKeyStatus(address)", victim),
+            abi.encode(uint256(1), uint256(1), uint256(128), uint256(1), uint256(2592))
+        );
+        vm.expectRevert(PQSignedPermit.PQPrecompileUnavailable.selector);
+        token.pqPublicKey(victim);
+    }
+
+    function test_keyStatusRejectsInvalidOffset() public {
+        vm.mockCall(
+            STATUS,
+            abi.encodeWithSignature("pqcKeyStatus(address)", victim),
+            abi.encode(uint256(1), uint256(1), uint256(160), uint256(1), uint256(0))
+        );
+        vm.expectRevert(PQSignedPermit.PQPrecompileUnavailable.selector);
+        token.pqPublicKey(victim);
+    }
+
+    function test_keyStatusRejectsUnsupportedAlgorithm() public {
+        vm.mockCall(
+            STATUS, abi.encodeWithSignature("pqcKeyStatus(address)", victim), abi.encode(true, uint8(2), pqPub, true)
+        );
+        vm.expectRevert(abi.encodeWithSelector(PQSignedPermit.PQKeyNotRegistered.selector, victim));
+        token.pqPublicKey(victim);
+    }
+
+    function test_keyStatusRejectsWrongKeySize() public {
+        MockKeyStatus(STATUS).set(victim, hex"5eed0001", true);
+        vm.expectRevert(abi.encodeWithSelector(PQSignedPermit.PQKeyNotRegistered.selector, victim));
+        token.pqPublicKey(victim);
+    }
+
+    function test_verifyRejectsNonBooleanAndLeavesAllowanceAndNonceUnchanged() public {
+        vm.mockCall(VERIFY, abi.encodeWithSignature("pqcVerify(bytes,bytes,bytes)"), abi.encode(uint256(2)));
+        vm.expectRevert(PQSignedPermit.PQPrecompileUnavailable.selector);
+        token.permitPQ(victim, spender, 50 ether, block.timestamp, hex"00");
+        assertEq(token.allowance(victim, spender), 0);
+        assertEq(token.nonces(victim), 0);
     }
 
     /// the Q-Day attacker (classical key only) still can't use the classical path

@@ -24,11 +24,11 @@ for (const [label, acct] of [["Victim V", addr(victim, d.accounts.victim)], ["At
     console.log(`  ${n.padEnd(16)}: ${fmt(await pub.readContract({ address: addr as `0x${string}`, abi: tokenAbi, functionName: "balanceOf", args: [acct.address] }))}`);
 }
 
-// proof of the gasless PQ permit (README table A): V never sent a tx to this token, yet the allowance exists
+// The allowance and nonce are live. The recorded transaction is evidence from an earlier run.
 const pq = d.contracts.PQPermitToken as Address;
 const V = addr(victim, d.accounts.victim).address, R = d.accounts.deployer as Address;
 step(`PQPermitToken ${pq}`);
 const allowance = await pub.readContract({ address: pq, abi: tokenAbi, functionName: "allowance", args: [V, R] });
 const nonce = await pub.readContract({ address: pq, abi: tokenAbi, functionName: "nonces", args: [V] });
-console.log(`  allowance(V, relayer) = ${c.green(fmt(allowance))}  nonce(V) = ${nonce}  (set by permitPQ, ML-DSA verified on-chain)`);
-console.log(c.dim(`  the permitPQ tx was sent by the relayer, not V: ${d.txs.pqPermit}`));
+console.log(`  live allowance(V, relayer) = ${c.green(fmt(allowance))}  nonce(V) = ${nonce}`);
+if (d.txs.pqPermit) console.log(c.dim(`  recorded permitPQ transaction: ${d.txs.pqPermit}`));

@@ -16,6 +16,22 @@ npm run demo:attack && npm run demo:exhausted && npm run demo:gated
 npm run setup -- window-victim && npm run demo:race && npm run demo:legit && npm run setup -- close-victim   # victim window is scoped too
 ```
 
+## Deploy the audited token with existing test accounts
+
+Use the funded Diana demo accounts and keep the owner's window closed. The window setup commands below assume the attacker account is also the deployer and relayer (`DEPLOYER_PK` is unset). The existing receipt in the README records the earlier deployment.
+
+```bash
+npm run build:contracts
+npm run setup -- window-deploy
+npm run deploy -- PQPermitToken
+npm run setup -- close-attacker
+npm run setup -- window-attacker
+npm run demo:pq
+npm run demo:check
+```
+
+Close the deploy window with `npm run setup -- close-attacker` even if the deploy fails. On success, verify the new deployment and permit receipts in `deployments/testnet.json` before updating the README and project-page address. Run `npm run setup -- close-attacker` when the relayer is no longer needed.
+
 Everything below is the equivalent manual CLI path, kept as a fallback.
 
 ---
@@ -87,7 +103,7 @@ curl -s https://api-testnet.qore.host/qorechain/pqc/v1/evm_window/<attacker qor1
 npm run build:contracts
 npm run deploy        # writes deployments/testnet.json
 npm run demo:check
-npm run demo:attack   # step 1 must show "REFUSED"; step 2 drains V
+npm run demo:attack   # with the victim window closed, both steps should be blocked
 npm run demo:gated    # reverts NoPQConsent
 ```
 
@@ -111,7 +127,7 @@ Point `.env` at V's ML-DSA key file from step 3 (`VICTIM_PQ_SK_FILE=~/.qorechain
 npm run demo:pq
 ```
 
-The script finds the key layout automatically and checks it against V's on-chain pubkey. If it prints "could not derive a secret key", send Person A the output of `ls -l ~/.qorechaind/pqc/` and `head -c 64 <file> | xxd`. **Never paste the key itself into chat.**
+The script checks the local key against V's on-chain pubkey. If loading fails, confirm that the configured file belongs to the registered test account. Share only the error message and public account address when troubleshooting.
 
 Save the window open/close Cosmos tx hashes too (they go in the README as "the PQ-signed tx").
 

@@ -3,6 +3,14 @@
 **Deadline: 05:29 IST (23:59 UTC 2 Dec).** The project page goes read-only at that moment.
 **Code freeze: 03:30 IST.** After that we only do a fresh-clone test and fix docs.
 
+## Submission status after Stage 2
+
+- Both QCAI reports and the finding responses are in [AUDIT.md](AUDIT.md). Stage 2 scored 85/100, up from 75/100, with the same four findings. All 27 contract tests passed on the audited source.
+- The [submission copy](submission.md), [cover](qoregap-cover.png), and [2:10 walkthrough](qoregap-demo.mp4) are ready for the signed-in project owner to use.
+- The recorded Diana permit comes from the earlier deployment. A funded operator can follow the [audited deployment runbook](runbook.md#deploy-the-audited-token-with-existing-test-accounts) to produce new on-chain evidence.
+
+The notes below record the original handoff.
+
 ## What changed (read this first)
 
 1. **Category is now Post-Quantum dApp, not Protocol Builders.** Protocol Builders is meant for rollups and sidechains, and we'd miss most of its requirements. Post-Quantum dApp asks for "Scoped EVM window, pqcVerify, two-stage QCAI audit, Foundry or Hardhat tests". We have `pqcVerify` and Foundry tests. The scoped window is being added now. **The QCAI audit is yours (see below).**

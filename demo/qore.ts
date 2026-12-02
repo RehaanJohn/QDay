@@ -10,7 +10,8 @@
 import "dotenv/config";
 import {
   unifiedAccountFromSeed, EthNativeSigner, buildRegisterPqcKeyMsg, signProofOfPossession,
-  openEvmWindowMsg, closeEvmWindowMsg, fetchEvmWindow, type UnifiedAccount,
+  openEvmWindowMsg, closeEvmWindowMsg, fetchEvmWindow,
+  type EthBroadcaster, type EthTxParams, type UnifiedAccount,
 } from "@qorechain/sdk";
 import { hexToBytes } from "viem";
 
@@ -24,42 +25,55 @@ export function actor(name: "VICTIM" | "ATTACKER"): UnifiedAccount {
   return unifiedAccountFromSeed(hexToBytes(seed as `0x${string}`), { pqcSecret: hexToBytes(pqc as `0x${string}`) });
 }
 
-async function get(path: string) {
+type AccountFields = { account_number?: string; sequence?: string };
+
+type TxEnvelope = {
+  tx_response?: {
+    code: number;
+    txhash: string;
+    height: string;
+    gas_used: string;
+    gas_wanted: string;
+    raw_log: string;
+  };
+};
+
+async function get<T>(path: string) {
   const r = await fetch(REST + path);
-  return { status: r.status, body: (await r.json()) as any };
+  return { status: r.status, body: (await r.json()) as T };
 }
 
 export async function balanceUqor(addr: string): Promise<bigint> {
-  const { body } = await get(`/cosmos/bank/v1beta1/balances/${addr}/by_denom?denom=uqor`);
+  const { body } = await get<{ balance?: { amount?: string } }>(`/cosmos/bank/v1beta1/balances/${addr}/by_denom?denom=uqor`);
   return BigInt(body?.balance?.amount ?? 0);
 }
 
 export async function accountSeq(addr: string) {
-  const { status, body } = await get(`/cosmos/auth/v1beta1/accounts/${addr}`);
+  const { status, body } = await get<{ account: AccountFields & { base_account?: AccountFields } }>(`/cosmos/auth/v1beta1/accounts/${addr}`);
   if (status !== 200) throw new Error(`account ${addr} not found on chain (fund it first): ${JSON.stringify(body).slice(0, 160)}`);
   const a = body.account?.base_account ?? body.account;
   return { accountNumber: BigInt(a.account_number ?? 0), sequence: BigInt(a.sequence ?? 0) };
 }
 
 export async function pqcStatus(addr: string) {
-  const { status, body } = await get(`/qorechain/pqc/v1/account/${addr}`);
+  const { status, body } = await get<{ found?: boolean }>(`/qorechain/pqc/v1/account/${addr}`);
   return { status, registered: status === 200 && body?.found === true, body };
 }
 
 /** Minimal Cosmos REST broadcaster for EthNativeSigner. */
-const transport = {
+const transport: EthBroadcaster = {
   async broadcastTx(tx: Uint8Array, timeoutMs = 60_000, pollMs = 1_500) {
     const r = await fetch(`${REST}/cosmos/tx/v1beta1/txs`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ tx_bytes: Buffer.from(tx).toString("base64"), mode: "BROADCAST_MODE_SYNC" }),
     });
-    const j = (await r.json()) as any;
+    const j = (await r.json()) as TxEnvelope;
     const tr = j.tx_response;
     if (!tr) throw new Error(`broadcast failed: ${JSON.stringify(j).slice(0, 300)}`);
     if (tr.code !== 0) return { code: tr.code, transactionHash: tr.txhash, rawLog: tr.raw_log };
     for (const end = Date.now() + timeoutMs; Date.now() < end; ) {
       await new Promise((s) => setTimeout(s, pollMs));
-      const { status, body } = await get(`/cosmos/tx/v1beta1/txs/${tr.txhash}`);
+      const { status, body } = await get<TxEnvelope>(`/cosmos/tx/v1beta1/txs/${tr.txhash}`);
       if (status === 200 && body.tx_response) {
         const t = body.tx_response;
         return { code: t.code, transactionHash: t.txhash, height: Number(t.height), gasUsed: BigInt(t.gas_used), gasWanted: BigInt(t.gas_wanted), rawLog: t.raw_log };
@@ -69,7 +83,7 @@ const transport = {
   },
 };
 
-async function send(acct: UnifiedAccount, mode: "classical" | "hybrid", messages: any[], fee = FEE(600_000, 90_000)) {
+async function send(acct: UnifiedAccount, mode: "classical" | "hybrid", messages: EthTxParams["messages"], fee = FEE(600_000, 90_000)) {
   const signer = new EthNativeSigner(acct, { signMode: mode, rest: REST });
   const seq = await accountSeq(acct.cosmos);
   const res = await signer.signAndBroadcast(transport, { chainId: COSMOS_CHAIN_ID, ...seq, messages, fee });

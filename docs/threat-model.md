@@ -34,7 +34,7 @@ So inside a live window the classical key is authoritative *by design*, for dire
 - **ML-DSA key compromise:** out of scope. Same as compromising the account itself.
 
 ## `PQConsent` / `PQGatedPermit` (portable fallback)
-For chains with no protocol-level gate. A classical signature counts only after the owner registers its exact digest with `registerConsent` in a normal (account-authorised) tx.
+A classical signature counts only after the owner registers its exact digest with `registerConsent` in an account-authorized transaction. This protects the relayed signature path against signatures lacking consent. It assumes an adversary cannot send owner transactions. A compromised classical key can still authorize owner transactions on classical-only chains and during a QoreChain window that admits the relevant contract.
 - **Replay:** digest-bound and single use.
 - **Front-running:** keyed by `msg.sender`.
 - **Failure atomicity:** consumption reverts if `super.permit` reverts.

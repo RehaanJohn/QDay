@@ -10,8 +10,8 @@ import {PQGatedPermit} from "./PQGatedPermit.sol";
 /// @dev Uses QoreChain precompiles (ACTIVE ON TESTNET ONLY as of Dec 2026, governance-controlled):
 ///        0x...0a01  pqcVerify(bytes pubkey, bytes signature, bytes message) -> bool
 ///        0x...0a02  pqcKeyStatus(address) -> (bool registered, uint8 alg, bytes pubkey, bool possessionProven)
-///      An inactive precompile returns success with empty data, so return lengths are checked and
-///      the call fails closed.
+///      An inactive precompile returns success with empty data. Both precompiles' return data is
+///      validated before a key or verification result is trusted.
 ///      Domain separation: the ML-DSA key also signs the account's chain transactions, and QoreChain
 ///      says never to sign raw bytes with it outside reserved domains. So the signed message is
 ///      PQ_PERMIT_DOMAIN || digest (50 bytes), never the bare 32-byte digest. The digest itself already
@@ -23,6 +23,10 @@ abstract contract PQSignedPermit is PQGatedPermit {
 
     address internal constant PQC_VERIFY = 0x0000000000000000000000000000000000000a01;
     address internal constant PQC_KEY_STATUS = 0x0000000000000000000000000000000000000a02;
+    uint256 private constant ML_DSA_87_ALGORITHM = 1;
+    uint256 private constant ML_DSA_87_PUBLIC_KEY_BYTES = 2592;
+    uint256 private constant KEY_STATUS_HEAD_BYTES = 4 * 32;
+    uint256 private constant KEY_STATUS_MIN_BYTES = KEY_STATUS_HEAD_BYTES + 32;
 
     error PQPrecompileUnavailable();
     error PQKeyNotRegistered(address owner);
@@ -52,17 +56,31 @@ abstract contract PQSignedPermit is PQGatedPermit {
     function pqPublicKey(address owner) public view returns (bytes memory pubkey) {
         (bool ok, bytes memory ret) =
             PQC_KEY_STATUS.staticcall(abi.encodeWithSignature("pqcKeyStatus(address)", owner));
-        if (!ok || ret.length < 128) revert PQPrecompileUnavailable();
-        bool registered;
-        bool possessionProven;
-        (registered,, pubkey, possessionProven) = abi.decode(ret, (bool, uint8, bytes, bool));
-        if (!registered || !possessionProven || pubkey.length == 0) revert PQKeyNotRegistered(owner);
+        if (!ok || ret.length < KEY_STATUS_MIN_BYTES) revert PQPrecompileUnavailable();
+
+        // Read the four ABI head words and the first tail word before decoding the dynamic key.
+        (uint256 registered, uint256 algorithm, uint256 keyOffset, uint256 possessionProven, uint256 keyLength) =
+            abi.decode(ret, (uint256, uint256, uint256, uint256, uint256));
+        uint256 tailBytes = ret.length - KEY_STATUS_MIN_BYTES;
+        if (
+            registered > 1 || possessionProven > 1 || algorithm > type(uint8).max
+                || keyOffset != KEY_STATUS_HEAD_BYTES || keyLength > tailBytes
+                || tailBytes != ((keyLength + 31) / 32) * 32
+        ) revert PQPrecompileUnavailable();
+        if (
+            registered == 0 || possessionProven == 0 || algorithm != ML_DSA_87_ALGORITHM
+                || keyLength != ML_DSA_87_PUBLIC_KEY_BYTES
+        ) revert PQKeyNotRegistered(owner);
+
+        (,, pubkey,) = abi.decode(ret, (bool, uint8, bytes, bool));
     }
 
     function _pqVerify(bytes memory pubkey, bytes calldata sig, bytes memory message) internal view returns (bool) {
         (bool ok, bytes memory ret) =
             PQC_VERIFY.staticcall(abi.encodeWithSignature("pqcVerify(bytes,bytes,bytes)", pubkey, sig, message));
         if (!ok || ret.length != 32) revert PQPrecompileUnavailable();
-        return abi.decode(ret, (bool));
+        uint256 valid = abi.decode(ret, (uint256));
+        if (valid > 1) revert PQPrecompileUnavailable();
+        return valid == 1;
     }
 }
