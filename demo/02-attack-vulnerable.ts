@@ -14,15 +14,18 @@ const bal = () => Promise.all([V, A].map((x) => pub.readContract({ address: toke
 let [bv, ba] = await bal();
 console.log(c.bold(`VulnerableToken ${token}`) + `\n  V ${fmt(bv)}   A ${fmt(ba)}`);
 
-step("1. A sends a tx AS V using the stolen classical key (direct transfer)");
+step("1. A sends a tx AS V using the stolen classical key");
 try {
-  const h = await wallet(V).writeContract({ address: token, abi: tokenAbi, functionName: "transfer", args: [A.address, bv], gas: 100_000n });
-  console.log(c.red(`  accepted?! ${h}: V has an open EVM window. Close it for the demo.`));
+  // harmless probe (0-value self-transfer): proves the account layer refuses V's classical-only tx
+  const h = await wallet(V).writeContract({ address: token, abi: tokenAbi, functionName: "transfer", args: [V.address, 0n], gas: 100_000n });
+  await pub.waitForTransactionReceipt({ hash: h });
+  console.log(c.red(`  accepted?! ${h}: V has an open EVM window (or this node has no PQ enforcement). Close it for the demo.`));
 } catch (e) {
   console.log(c.green("  REFUSED by QoreChain: ") + c.dim(((e as Error).message.match(/(pqc[^\n]*|codespace[^\n]*)/i)?.[0] ?? (e as Error).message.split("\n")[0]).slice(0, 160)));
   console.log("  account-layer PQ enforcement works. V's account is safe... right?");
 }
 
+[bv, ba] = await bal();
 step("2. A signs a permit as V OFFLINE (classical key only), then relays it from A's own account");
 const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600);
 const p = await signPermit(token, A.address, bv, deadline);
