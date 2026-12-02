@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "dev": "cd contracts && forge test --watch",
+    "typecheck": "tsc -p .",
+    "typecheck:watch": "tsc -p . --watch --preserveWatchOutput",
     "build:contracts": "cd contracts && forge build",
     "test:contracts": "cd contracts && forge test -vv",
     "scan": "tsx scanner/qoregap-scan.ts",
