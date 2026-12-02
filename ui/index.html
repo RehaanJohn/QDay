@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>QoreGap · gasless post-quantum permits</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #12161b; --line: #222a33; --text: #e6edf3; --dim: #8b98a5;
+    --pq: #7ee2b8; --pq-bg: rgba(126,226,184,.08); --bad: #ff7b72; --bad-bg: rgba(255,123,114,.08); --accent: #9ab8ff;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+  h1 span { color: var(--pq); }
+  .sub { color: var(--dim); margin-top: 4px; max-width: 640px; }
+  .pill { font: 12px var(--mono); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--dim); }
+  .pill b { color: var(--pq); font-weight: 500; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 0 0 14px; font-weight: 600; }
+  .grid { display: grid; gap: 16px; }
+  .two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card.pq { border-color: rgba(126,226,184,.35); }
+  .card.bad { border-color: rgba(255,123,114,.3); }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 14px; }
+  .kv dt { color: var(--dim); } .kv dd { margin: 0; font-family: var(--mono); font-size: 13px; word-break: break-all; }
+  .ok { color: var(--pq); } .no { color: var(--bad); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 14px 0 4px; }
+  input { background: #0b0e12; border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 9px 12px; width: 110px; font: 14px var(--mono); }
+  button { background: var(--pq); color: #062016; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; font-size: 14px; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button.ghost:hover { border-color: var(--bad); color: var(--bad); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .log { font: 13px/1.6 var(--mono); background: #0b0e12; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-top: 12px; min-height: 48px; white-space: pre-wrap; color: var(--dim); }
+  .log .ok, .log .no { font-weight: 600; }
+  .big { font: 600 32px var(--mono); color: var(--pq); }
+  .muted { color: var(--dim); font-size: 13px; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  td:first-child { color: var(--dim); width: 38%; } td:last-child { font-family: var(--mono); word-break: break-all; }
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .flow div { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--dim); }
+  .flow b { color: var(--text); display: block; font-size: 13px; }
+  section { margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Qore<span>Gap</span></h1>
+      <div class="sub">Gasless token approvals for post-quantum accounts. The owner signs an ERC-2612 permit with <b>ML-DSA-87</b>, offline. A relayer submits it, and the contract verifies it on-chain through QoreChain's PQC precompiles.</div>
+    </div>
+    <div class="pill" id="net">QoreChain testnet · chainId 9800 · <b>loading…</b></div>
+  </header>
+
+  <div class="grid two">
+    <div class="card"><h2>Owner (V): signs, never transacts</h2><dl class="kv" id="owner"></dl></div>
+    <div class="card"><h2>Relayer: pays gas, scoped window</h2><dl class="kv" id="relayer"></dl></div>
+  </div>
+
+  <section class="card pq">
+    <h2>Gasless post-quantum permit</h2>
+    <div class="flow">
+      <div><b>1 · Sign offline</b>owner signs "qoregap-permit-v1|" ‖ EIP-712 digest with ML-DSA-87</div>
+      <div><b>2 · Relay</b>relayer calls permitPQ(...). The owner sends no tx and opens no window</div>
+      <div><b>3 · Verify on-chain</b>0x…0a02 returns the owner's registered key, 0x…0a01 verifies the signature</div>
+    </div>
+    <div class="grid two">
+      <div>
+        <div class="row"><input id="val" value="25" /><span class="muted">tokens to approve</span><button id="go">Sign with ML-DSA-87 &amp; relay</button></div>
+        <div class="log" id="pqlog">Ready.</div>
+      </div>
+      <div>
+        <div class="muted">allowance(owner → relayer) on PQPermitToken</div>
+        <div class="big" id="allow">…</div>
+        <div class="muted" id="nonce"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card bad">
+    <h2>Q-Day attacker: holds the owner's stolen secp256k1 key, not its ML-DSA key</h2>
+    <div class="row">
+      <button class="ghost" data-a="classical" data-t="VulnerableToken">Classical permit · plain ERC20Permit</button>
+      <button class="ghost" data-a="classical" data-t="PQPermitToken">Classical permit · PQPermitToken</button>
+      <button class="ghost" data-a="forged">Forged ML-DSA permitPQ</button>
+    </div>
+    <div class="log" id="atklog">Each attempt is simulated against testnet. No transaction is sent.</div>
+  </section>
+
+  <section class="card">
+    <h2>On-chain evidence (deployments/testnet.json)</h2>
+    <table id="ev"></table>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let EXP = "https://explore.qore.network/tx/";
+const short = (a) => a ? a.slice(0, 8) + "…" + a.slice(-6) : "—";
+const tok = (x) => (Number(BigInt(x)) / 1e18).toLocaleString();
+const link = (h) => h.startsWith("0x") ? `<a href="${EXP}${h}" target="_blank" rel="noopener">${h}</a>` : h;
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function win(w) {
+  if (!w) return '<span class="muted">n/a (read-only)</span>';
+  if (!w.found) return '<span class="ok">none</span>';
+  const t = (w.allowedTargets || []).length;
+  return w.live ? `<span class="ok">live</span> · ${w.remainingTxs ?? "?"} txs left · ${t ? t + " allowed targets" : "unscoped"}` : '<span class="muted">closed / expired</span>';
+}
+function key(k) {
+  return k.registered ? `<span class="ok">ML-DSA-87 registered</span> · ${k.pubkeyBytes} B · possession ${k.possessionProven ? "proven" : "NOT proven"}` : '<span class="no">none</span>';
+}
+async function load() {
+  const s = await (await fetch("/api/state")).json();
+  if (s.error) { $("net").innerHTML = `error: ${esc(s.error)}`; return; }
+  EXP = s.explorer;
+  $("net").innerHTML = `QoreChain testnet · chainId 9800 · <b>${s.hasKeys ? "live" : "read-only"}</b>`;
+  $("owner").innerHTML = `<dt>address</dt><dd>${s.V}</dd><dt>PQ key (0x…0a02)</dt><dd>${key(s.vKey)}</dd><dt>EVM window</dt><dd>${win(s.vWin)}</dd><dt>PQP balance</dt><dd>${tok(s.vBal)}</dd>`;
+  $("relayer").innerHTML = `<dt>address</dt><dd>${s.R}</dd><dt>PQ key (0x…0a02)</dt><dd>${key(s.rKey)}</dd><dt>EVM window</dt><dd>${win(s.rWin)}</dd><dt>contract</dt><dd>${s.contracts.PQPermitToken}</dd>`;
+  $("allow").textContent = tok(s.allowance);
+  $("nonce").textContent = `owner's permit nonce: ${s.nonce}`;
+  $("ev").innerHTML = Object.entries(s.contracts).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("") +
+    Object.entries(s.txs).map(([k, v]) => `<tr><td>${k}</td><td>${link(v)}</td></tr>`).join("");
+  document.querySelectorAll("button").forEach((b) => (b.disabled = !s.hasKeys && b.id === "go"));
+}
+async function post(path, body) {
+  return (await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) })).json();
+}
+$("go").onclick = async () => {
+  const b = $("go"); b.disabled = true;
+  $("pqlog").textContent = "signing with ML-DSA-87 and waiting for the block…";
+  const r = await post("/api/pq-permit", { value: $("val").value });
+  $("pqlog").innerHTML = (r.steps || []).map(esc).join("\n") + "\n" +
+    (r.ok ? `<span class="ok">✓ approved, gasless for the owner</span>  ${link(r.hash)}` : `<span class="no">✗ ${esc(r.reason || r.error || "failed")}</span>`);
+  b.disabled = false; load();
+};
+document.querySelectorAll("button[data-a]").forEach((b) => (b.onclick = async () => {
+  b.disabled = true; $("atklog").textContent = `${b.textContent}: simulating…`;
+  const r = b.dataset.a === "forged" ? await post("/api/forged") : await post("/api/classical", { token: b.dataset.t });
+  $("atklog").innerHTML = `<b>${esc(b.textContent)}</b>\n` + (r.steps || []).map(esc).join("\n") + "\n" +
+    (r.blocked ? `<span class="ok">✓ BLOCKED: ${esc(r.reason)}</span>` : `<span class="no">✗ ${esc(r.reason || r.error)}</span>`);
+  b.disabled = false;
+}));
+load();
+</script>
+</body>
+</html>

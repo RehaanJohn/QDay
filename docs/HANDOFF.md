@@ -32,6 +32,8 @@
 - At least **1200x675**. Suggested text: "QoreGap: gasless approvals, post-quantum native", a small "ML-DSA-87 · QoreChain testnet" line, dark background. Don't use QoreChain's logo as if it were ours.
 
 ### 4. Video (max 3:00, can record now)
+- **There's now a UI:** `npm run dev` → http://localhost:5173. Record the browser: show the owner and relayer cards (ML-DSA keys registered, relayer window scoped to 4 contracts), click **Sign with ML-DSA-87 & relay** (the allowance goes up, the tx link opens in the explorer), then click the three attacker buttons (all BLOCKED). That's the core of the video, and the terminal commands below are optional.
+- The relayer window lasts about 1h. If the page says "relayer's EVM window is closed", run `npm run setup -- window-attacker`.
 - The script is in `docs/submission.md` (updated for the new category). Record the terminal running `npm run demo:check`, `npm run demo:attack`, `npm run demo:pq` and `npm run demo:scoped`, then open the `pqPermit` tx in https://explore.qore.network (Testnet toggle).
 - The code side can run the commands live while you screen-record, if that's easier.
 

@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "cd contracts && PATH=\"$HOME/.foundry/bin:$PATH\" forge test --watch",
+    "dev": "tsx watch --include ui/index.html ui/server.ts",
+    "test:watch": "cd contracts && PATH=\"$HOME/.foundry/bin:$PATH\" forge test --watch",
     "typecheck": "tsc -p .",
     "typecheck:watch": "tsc -p . --watch --preserveWatchOutput",
     "build:contracts": "cd contracts && PATH=\"$HOME/.foundry/bin:$PATH\" forge build",
