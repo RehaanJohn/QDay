@@ -110,7 +110,7 @@ npm run demo:check                           # read-only, no keys: PQ key status
 npm run dev        # http://localhost:5173 (auto-restarts on changes)
 ```
 
-The page shows the owner's and relayer's ML-DSA key status (read via precompile `0x…0a02`), their EVM windows and the live allowance. **"Sign with ML-DSA-87 & relay"** runs the full gasless flow on testnet (for example `0xf0de24875fdfdc9c0077725561dc36276edb4e67737d7b3129daf465a00134ad`). Three attacker buttons simulate the Q-Day attacks against testnet: a classical permit on a plain token (`ECDSAInvalidSignature`, QoreChain's gate), a classical permit on PQPermitToken (`NoPQConsent`) and a forged ML-DSA `permitPQ` (`InvalidPQSignature`). The server binds to 127.0.0.1 and uses the test keys in `.env`. Without them the page is read-only.
+The page opens with a 3D lattice hero (Three.js): a quantum pulse shatters the secp256k1 ring while the ML-DSA lattice holds. Then comes a 10-slide pitch deck with wire diagrams (arrow keys, or **Present** for fullscreen), followed by the live demo. The demo shows the owner's and relayer's ML-DSA key status (read via precompile `0x…0a02`), their EVM windows and the live allowance. **"Sign with ML-DSA-87 & relay"** runs the full gasless flow on testnet (for example `0xf0de24875fdfdc9c0077725561dc36276edb4e67737d7b3129daf465a00134ad`). Three attacker buttons simulate the Q-Day attacks against testnet: a classical permit on a plain token (`ECDSAInvalidSignature`, QoreChain's gate), a classical permit on PQPermitToken (`NoPQConsent`) and a forged ML-DSA `permitPQ` (`InvalidPQSignature`). The server binds to 127.0.0.1 and uses the test keys in `.env`. Without them the page is read-only.
 
 ### Reproduce the testnet demo
 

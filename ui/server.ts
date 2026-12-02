@@ -4,14 +4,22 @@
  * and plays both roles so the flow can be shown in a browser. Without .env the page is read-only.
  */
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { resolve, extname, normalize, sep } from "node:path";
 import { mldsa87 } from "@qorechain/pqc";
 import { decodeFunctionResult, encodeFunctionData, hexToBytes, parseAbi, parseEther, toHex, type Address, type Hex } from "viem";
 import { pub, wallet, victim, attacker, deployer, tokenAbi, pqcStatusAbi, PQC_KEY_STATUS, loadDeployments, signPermit, revertReason, EXPLORER } from "../demo/lib.ts";
 
 const PORT = Number(process.env.UI_PORT ?? 5173);
-const HTML = resolve(import.meta.dirname, "index.html");
+const UI = resolve(import.meta.dirname);
+const THREE_DIR = resolve(import.meta.dirname, "../node_modules/three");
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
+/** Static file inside `root` only (no path traversal). */
+function staticFile(root: string, rel: string) {
+  const f = normalize(resolve(root, "." + sep + rel));
+  if (!f.startsWith(root + sep) || !existsSync(f) || !statSync(f).isFile() || f.endsWith(".ts")) return null;
+  return { body: readFileSync(f), type: TYPES[extname(f)] ?? "application/octet-stream" };
+}
 const abi = [...tokenAbi, ...parseAbi([
   "function pqPermitMessage(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline) view returns (bytes)",
   "function permitPQ(address owner,address spender,uint256 value,uint256 deadline,bytes pqSignature)",
@@ -107,7 +115,13 @@ const body = (req: import("node:http").IncomingMessage) => new Promise<any>((ok)
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://x");
-    if (url.pathname === "/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(readFileSync(HTML)); }
+    if (!url.pathname.startsWith("/api/")) {
+      const f = url.pathname.startsWith("/vendor/three/")
+        ? staticFile(THREE_DIR, url.pathname.slice("/vendor/three/".length))
+        : staticFile(UI, url.pathname === "/" ? "index.html" : url.pathname.slice(1));
+      if (!f) { res.writeHead(404); return res.end("not found"); }
+      res.writeHead(200, { "content-type": f.type, "cache-control": "no-cache" }); return res.end(f.body);
+    }
     let out: unknown;
     if (url.pathname === "/api/state") out = await state();
     else if (req.method === "POST" && !hasKeys()) out = { ok: false, blocked: false, reason: "read-only: no .env keys on this machine", steps: [] };

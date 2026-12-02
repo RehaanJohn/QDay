@@ -28,6 +28,7 @@
     "@qorechain/sdk": "^0.14.0",
     "bech32": "^2.0.0",
     "dotenv": "^18.0.10",
+    "three": "^0.181.2",
     "viem": "^2.58.8"
   },
   "devDependencies": {
