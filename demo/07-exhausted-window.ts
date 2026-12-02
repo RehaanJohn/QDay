@@ -17,7 +17,7 @@ const show = async (label: string) => {
 };
 
 step("V opens a 1-tx window (ML-DSA-signed) to do ONE thing");
-const ho = await openWindow(actor("VICTIM"), 600, 1, "5000000");
+const ho = await openWindow(actor("VICTIM"), 600, 1, "5000000", [token]); // scoped to this token only
 console.log(`  open: ${c.cyan(ho)}`); recordTx("exhaust_openWindowVictim", ho);
 await show("window");
 

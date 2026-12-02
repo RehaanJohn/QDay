@@ -1,14 +1,16 @@
 # QoreGap: gasless approvals for post-quantum EVM accounts
 
-> **Build Before Q-Day** · Protocol Builders · live on QoreChain testnet (`qorechain-diana`, EVM chainId 9800)
+> **Build Before Q-Day** · **Post-Quantum dApp** · live on QoreChain testnet (`qorechain-diana`, EVM chainId 9800)
+>
+> Scoped EVM windows ✓ · `pqcVerify` + `pqcKeyStatus` precompiles from Solidity ✓ · two-stage QCAI audit: [docs/AUDIT.md](docs/AUDIT.md) · 22 Foundry tests ✓
 
 **The problem.** On QoreChain, an EVM transaction is only accepted from an account that has an ML-DSA-87 key and a PQ-signed **EVM authorisation window**. Contracts that verify a classical signature *inside* the EVM (ERC-2612 `permit`, Permit2, EIP-712 orders, meta-transactions) used to bypass that check, because the signer never sends a transaction. A Q-Day attacker holding only the classical key could drain the account. QoreChain **v3.2.8** closed this: in-contract `ecrecover` now only succeeds while the signer's own window is live.
 
-**We verified that gate on testnet**, with real transactions. The permit drain is blocked when the victim's window is closed and when it is used up. The cost is that **every gasless approval on QoreChain now needs the owner to open a PQ-signed window first.** "Sign once, let someone else pay" no longer works.
+**We verified that gate on testnet**, with real transactions. The permit drain is blocked when the victim's window is closed and when it is used up. The cost is that **a classical permit on QoreChain only counts if the owner first sends a PQ-signed transaction to open a window** (the permit stays valid after the window closes). So "sign offline, let someone else pay" now costs the owner an on-chain transaction, fees and a window.
 
 **QoreGap brings gasless approvals back, post-quantum native:**
 
-1. **`PQSignedPermit`**: the owner signs the standard ERC-2612 permit digest with **ML-DSA-87**, offline. Anyone relays `permitPQ(...)`. The contract fetches the owner's *registered* key from QoreChain's PQC module and verifies the signature on-chain through the chain's PQC precompiles. There's no `ecrecover`, no window, and the owner sends nothing. One line to adopt: `contract MyToken is ERC20, PQSignedPermit`.
+1. **`PQSignedPermit`**: the owner signs the ERC-2612 permit digest with **ML-DSA-87** (domain-separated: `"qoregap-permit-v1|" || digest`), offline. A relayer submits `permitPQ(...)`. The contract fetches the owner's *registered* key from QoreChain's PQC module and verifies the signature on-chain through the chain's PQC precompiles. There's no `ecrecover`, and the owner sends no transaction, opens no window and pays nothing. (The relayer is a normal PQ account with its own scoped window.) One line to adopt: `contract MyToken is ERC20, PQSignedPermit`.
 2. **`PQConsent` / `PQGatedPermit`**: a portable fallback for chains *without* a protocol gate (Ethereum today). A classical signature only counts after the owner registers that exact digest in a normal tx.
 3. **`qoregap-scan`**: finds every signature-auth path in a Solidity codebase, which on QoreChain is every flow that now needs a window, and marks the ones already migrated.
 4. **SDK-only testnet harness**: unified accounts, ML-DSA registration with proof of possession, and EVM window open/close, all from TypeScript with `@qorechain/sdk`. No CLI needed.
@@ -19,25 +21,43 @@ Victim **V** `0x883dA96611a14E4d31c1332B4a607b850561a9DA` / `qor13q76jes3598y6vw
 Attacker **A** `0x5ed1171E76Ca713799e2EAf36689670264678C28` / `qor1tmg3w8nkefcn0x0zatekdzt8qfjx0rpgrlrlmh`: own PQ account, **also holds V's classical key** (simulated Q-Day).
 Everything is in [`deployments/testnet.json`](deployments/testnet.json). Explorer: https://explore.qore.network (Testnet toggle).
 
-**Contracts:** PQPermitToken `0xb4031cfab112838fed127d2c0dbdc37b6ee9719b` · GatedToken `0xc9c955d54ded7c1509a5309d8bc5e1862ee65cac` · VulnerableToken (plain OZ) `0x9a57b50236e9c4306f8921e81d66782cc77906cf`, `0x17613338d5aea829167307493eb5c2aeef00eb66`
+**Contracts:** PQPermitToken `0xeec06149d831ade0b978dd0c7d4ae4dd0cb2d043` · GatedToken `0xc9c955d54ded7c1509a5309d8bc5e1862ee65cac` · VulnerableToken (plain OZ) `0x9a57b50236e9c4306f8921e81d66782cc77906cf`, `0x17613338d5aea829167307493eb5c2aeef00eb66`
 
 ### A. The gasless PQ permit works
 
 | What | Result | Tx |
 |---|---|---|
-| V signs a permit with ML-DSA-87 offline. Relayer calls `permitPQ`. **V sends nothing, V's window closed** | ok: allowance 100, 270k gas | `0x29c85480e2b521dd3dfb5347662a2d3985e54db50ebd4fbbc8eb167052467845` |
+| V signs a permit with ML-DSA-87 offline. Relayer calls `permitPQ` through its **scoped** window. **V sends nothing, V's window closed** | ok: allowance 100, 270,775 gas | `0x988c41f23124463948dcb7b74ed28c7adba492078db1999b6e1f0b148c8a560d` |
 | A calls `permitPQ` with a forged ML-DSA signature | reverted `InvalidPQSignature` | eth_call (`npm run demo:pq`) |
-| A uses classical `permit` on PQ-protected tokens | reverted `NoPQConsent` | `0xf2a7b9e5f5059ece71d9d5a4088e0a5de6ce7c14e489d99a3963355a92372410` |
+| A uses classical `permit` on PQ-protected tokens | reverted `NoPQConsent` | `0xe3e8c3b6e83dd7c9b10e2203728b87a156e4d921c3913e64042446d1d12fe834` |
+| A signature over the bare digest (no domain prefix) | rejected `InvalidPQSignature` | Foundry `test_rawDigestSignatureRejected` |
 
 ### B. QoreChain's `ecrecover` window gate, measured
 
 | Victim's window | A sends a tx **as V** (classical key) | A relays a classical **permit** signed with V's key |
 |---|---|---|
-| **closed** | refused `no open EVM authorisation window` | **blocked** `ECDSAInvalidSignature`: `0xc920548549437702d4ba1f209fec086d261d061acf01d69ad4f39c9027df0e56` |
-| **exhausted** (1-tx window, tx used `0x66afb652…a0ed`, 597 blocks left) | refused `EVM authorisation window exhausted` | **blocked** `ECDSAInvalidSignature` (eth_call) |
-| **live** (opened `F1E6094C…58839`) | accepted (by design: the window authorises V's account) | **succeeds**: V drained, permit `0x2228745b…7585`, transferFrom `0xe2d808d2…c97c` |
+| **closed** | refused `no open EVM authorisation window` | **blocked** `ECDSAInvalidSignature`: `0x662471a860662028ee57b5b50344a524e0f23d991157b3bf5901bc680a053a38` |
+| **exhausted** (scoped 1-tx window `9BC9C7E0…3D1E`, tx used `0x436a54b8…baf4`, 597 blocks left) | refused `EVM authorisation window exhausted` | **blocked** `ECDSAInvalidSignature` (eth_call) |
+| **live** (opened `F1E6094C…58839`, before we scoped windows) | accepted (by design: the window authorises V's account) | **succeeds**: V drained, permit `0x2228745b…7585`, transferFrom `0xe2d808d2…c97c` |
 
-Takeaway: the gate is sound. Your classical key only counts inside a window you opened with your PQ key. But it also means a classical `permit` is never gasless on QoreChain. Even our consent-gated token holds during a live window (`NoPQConsent`, `0xdc0f1407af250babf0fa7ba62e51191261ae01d9dd3658e8d312b68d999ee617`).
+Takeaway: the gate is sound. Your classical key only counts inside a window you opened with your PQ key. But it also means a classical `permit` is never free for the owner on QoreChain. Even our consent-gated token holds during a live window (`NoPQConsent`, `0xf762f9465af9cb9d7bdc0ed15d87369cf9b9ae19e9b0a4c4a0a303e4ec2a90e0`), and its consent flow works (`registerConsent` `0xf26cebf5…06ec`, permit `0x99b08355…9c6a`).
+
+### C. Every window is scoped
+
+All demo windows are opened with the SDK's `allowedTargets` (chain v3.2.3+), listing only our four contracts. The one exception is a 3-tx deploy window, closed right after the deploy, because scoped windows refuse contract creation. `npx tsx demo/08-scoped-window.ts`:
+
+| Relayer's scoped window (`8D7EE4D6…6C88`) | Result |
+|---|---|
+| `permitPQ` to PQPermitToken (listed) | admitted (table A) |
+| plain QOR transfer to V (not listed) | **refused** `the window does not list 0x883d… as an allowed target` |
+| contract creation | **refused** `the window admits listed recipients only, not contract creation` |
+
+| Window | Opened / closed |
+|---|---|
+| deploy (unscoped, 3 txs, ~5 min) | `065B5980…C3B` / `70C91701…AF79` |
+| relayer (scoped, 30 txs, 1h, 20 QOR) | `8D7EE4D6…6C88` |
+| victim (scoped, 2 txs, 10 min) | `19E4B290…DA27` / `02EB6F0F…7675` |
+| victim, exhaust test (scoped to VulnerableToken, 1 tx) | `9BC9C7E0…3D1E` / `F4CEAEB9…CE8B` |
 
 ## How `PQSignedPermit` works
 
@@ -49,8 +69,8 @@ contract MyToken is ERC20, PQSignedPermit {
 
 ```ts
 // owner, offline: no tx, no window
-const digest = await token.read.permitDigest([owner, spender, value, nonce, deadline]); // EIP-712, ERC-2612 struct
-const sig = mldsa87.sign(pqSecretKey, hexToBytes(digest));                             // @qorechain/pqc, 4627 bytes
+const msg = await token.read.pqPermitMessage([owner, spender, value, nonce, deadline]); // "qoregap-permit-v1|" || EIP-712 digest (50 B)
+const sig = mldsa87.sign(pqSecretKey, hexToBytes(msg));                                  // @qorechain/pqc, 4627 bytes
 // anyone:
 await token.write.permitPQ([owner, spender, value, deadline, toHex(sig)]);
 ```
@@ -58,9 +78,10 @@ await token.write.permitPQ([owner, spender, value, deadline, toHex(sig)]);
 | Step | Precompile |
 |---|---|
 | Fetch the owner's registered ML-DSA pubkey (requires `registered && possessionProven`) | `0x…0a02` `pqcKeyStatus(address)` |
-| Verify the signature over the 32-byte digest | `0x…0a01` `pqcVerify(pubkey, sig, msg)` |
+| Verify the signature over `"qoregap-permit-v1|" || digest` | `0x…0a01` `pqcVerify(pubkey, sig, msg)` |
 
 - **Same digest as ERC-2612:** same nonce space and domain, and replay-protected by OZ `_useNonce`.
+- **Domain-separated:** the account's ML-DSA key also signs its chain transactions, and QoreChain says never to sign raw bytes with it outside reserved domains. So the signed message is the ASCII prefix `qoregap-permit-v1|` followed by the digest, never the bare 32 bytes. A bare-digest signature is rejected.
 - **The key comes from the chain, never from the caller,** so a relayer can't substitute a key.
 - **Fails closed:** an inactive precompile returns success with empty data (mainnet today), so return lengths are checked and the call reverts `PQPrecompileUnavailable`.
 - **Cost:** about 270k gas for the relayer (2.6KB pubkey and 4.6KB signature).
@@ -74,7 +95,7 @@ Requirements: Node ≥ 20, [Foundry](https://getfoundry.sh).
 ```bash
 npm install
 cd contracts && forge install foundry-rs/forge-std --no-git && cd ..
-npm run test:contracts                       # 20 Foundry tests
+npm run test:contracts                       # 22 Foundry tests
 npm run scan -- contracts/src scanner/fixtures
 npm run probe:pqc                            # checks @qorechain/pqc signatures against the live testnet precompile
 ```
@@ -87,10 +108,13 @@ No CLI is needed. Accounts, ML-DSA registration and windows all go through `@qor
 npm run setup -- init                  # fresh TEST identities -> .env (secp256k1 seed + independent PQC secret per actor)
 npm run setup -- status                # fund both qor1 addresses at https://dashboard.qorechain.io/faucet
 npm run setup -- register              # ML-DSA-87 + proof of possession (each account's first tx)
-npm run setup -- window-attacker       # attacker/relayer needs a window to send EVM txs
+npm run setup -- window-deploy         # short unscoped window (scoped windows refuse CREATE)
 npm run build:contracts && npm run deploy
+npm run setup -- close-attacker        # close it right away
+npm run setup -- window-attacker       # SCOPED relayer window: allowedTargets = our contracts
 npm run demo:check                     # PQ key status read via precompile 0x…0a02
 npm run demo:pq                        # A: gasless ML-DSA permit
+npx tsx demo/08-scoped-window.ts       # C: out-of-scope transfer and CREATE refused
 npm run demo:attack                    # B: window closed, drain blocked by QoreChain
 npx tsx demo/07-exhausted-window.ts    # B: window used up, drain still blocked
 npm run demo:gated                     # PQ-protected token refuses classical permit
@@ -118,15 +142,18 @@ Exits 1 on unmitigated Critical/High findings, so it works as a CI gate. **It is
 
 ```
 contracts/src/    PQSignedPermit.sol, PQGatedPermit.sol, PQConsent.sol, PQPermitToken.sol, GatedToken.sol, VulnerableToken.sol
-contracts/test/   20 Foundry tests (PQ permit with mocked precompiles, consent, attack, fuzz)
+contracts/test/   22 Foundry tests (PQ permit with mocked precompiles, consent, attack, fuzz)
 scanner/          qoregap-scan.ts + fixtures (raw ecrecover vault, Permit2-like, ERC-1271, safe)
-demo/             setup.ts + qore.ts (SDK: accounts, PQC registration, windows), 00-07 scenario scripts
+demo/             setup.ts + qore.ts (SDK: accounts, PQC registration, scoped windows), 00-08 scenario scripts
 deployments/      testnet.json: every address and tx hash
-docs/             threat-model.md, runbook.md, submission.md
+docs/             threat-model.md, runbook.md, submission.md, AUDIT.md + audit/ (QCAI reports)
+AI_USAGE.md       how AI was used to build this
 ```
 
 ## Limits and notes
 
+- The relayer pays gas (about 271k) and needs its own PQ key and window. Each `permitPQ` uses one of its window's txs. The owner pays nothing.
+- No wallet produces the `qoregap-permit-v1|` message yet. The demo signs with `@qorechain/pqc`.
 - `PQSignedPermit` needs the PQC precompiles. They're active on testnet only. On mainnet it fails closed until governance enables them.
 - Only contracts that adopt it benefit. Immutable contracts (DAI, Permit2) can't. Their users need a window per approval.
 - On QoreChain, `PQGatedPermit`'s classical `permit` must land while the owner's window is live, because the protocol gate applies on top.

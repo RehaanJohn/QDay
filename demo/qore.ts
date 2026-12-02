@@ -86,9 +86,13 @@ export async function registerPqcKey(acct: UnifiedAccount) {
   return send(acct, "classical", [msg]);
 }
 
-/** Open an EVM authorisation window (hybrid-signed: needs the ML-DSA key). maxValue in uqor incl. fees. */
-export async function openWindow(acct: UnifiedAccount, blocks: number, maxTxs: number, maxValueUqor: string) {
-  return send(acct, "hybrid", [openEvmWindowMsg({ sender: acct.cosmos, blocks, maxTxs, maxValue: maxValueUqor })], FEE(400_000, 80_000));
+/**
+ * Open an EVM authorisation window (hybrid-signed: needs the ML-DSA key). maxValue in uqor incl. fees.
+ * allowedTargets (chain v3.2.3+): when non-empty the window only admits txs TO these contracts and
+ * refuses contract creation. Every window in the demo is scoped except the short deploy window.
+ */
+export async function openWindow(acct: UnifiedAccount, blocks: number, maxTxs: number, maxValueUqor: string, allowedTargets: string[] = []) {
+  return send(acct, "hybrid", [openEvmWindowMsg({ sender: acct.cosmos, blocks, maxTxs, maxValue: maxValueUqor, allowedTargets })], FEE(400_000, 80_000));
 }
 
 export async function closeWindow(acct: UnifiedAccount) {

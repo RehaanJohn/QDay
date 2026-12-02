@@ -10,6 +10,7 @@ import { pub, wallet, victim, attacker, deployer, tokenAbi, loadDeployments, rec
 import { loadVictimPqKey } from "./pqkey.ts";
 
 const abi = [...tokenAbi, ...parseAbi([
+  "function pqPermitMessage(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline) view returns (bytes)",
   "function permitPQ(address owner,address spender,uint256 value,uint256 deadline,bytes pqSignature)",
   "error InvalidPQSignature(address owner)", "error PQKeyNotRegistered(address owner)", "error PQPrecompileUnavailable()",
 ])];
@@ -24,11 +25,15 @@ step("V signs the permit digest with ML-DSA-87, offline. V sends NO transaction"
 const sk = await loadVictimPqKey(V.address);
 const nonce = await pub.readContract({ address: token, abi, functionName: "nonces", args: [V.address] });
 const digest = await pub.readContract({ address: token, abi, functionName: "permitDigest", args: [V.address, relayer.address, value, nonce, deadline] });
-const sig = mldsa87.sign(sk, hexToBytes(digest));
-console.log(c.dim(`  digest ${digest}\n  ML-DSA-87 signature: ${sig.length} bytes`));
+// domain-separated: "qoregap-permit-v1|" || digest (never sign the bare digest with the account's ML-DSA key)
+const message = await pub.readContract({ address: token, abi, functionName: "pqPermitMessage", args: [V.address, relayer.address, value, nonce, deadline] });
+const expected = toHex(new Uint8Array([...new TextEncoder().encode("qoregap-permit-v1|"), ...hexToBytes(digest)]));
+if (message.toLowerCase() !== expected.toLowerCase()) throw new Error("pqPermitMessage mismatch (old contract deployed?)");
+const sig = mldsa87.sign(sk, hexToBytes(message));
+console.log(c.dim(`  digest ${digest}\n  signed message = "qoregap-permit-v1|" || digest (${hexToBytes(message).length} bytes)\n  ML-DSA-87 signature: ${sig.length} bytes`));
 
 step("Q-Day attacker tries permitPQ with a forged signature (has V's classical key, not its ML-DSA key)");
-const forged = mldsa87.sign(mldsa87.keygen().secretKey, hexToBytes(digest));
+const forged = mldsa87.sign(mldsa87.keygen().secretKey, hexToBytes(message));
 try {
   await pub.simulateContract({ account: A, address: token, abi, functionName: "permitPQ", args: [V.address, A.address, value, deadline, toHex(forged)] });
   console.log(c.red("  simulation succeeded?!"));

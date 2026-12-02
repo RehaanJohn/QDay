@@ -4,8 +4,10 @@
  *   npx tsx demo/setup.ts init             create fresh test identities in .env (refuses to overwrite)
  *   npx tsx demo/setup.ts status           addresses, QOR balance, PQC key, EVM window
  *   npx tsx demo/setup.ts register         register ML-DSA-87 for victim + attacker (first tx of each account)
- *   npx tsx demo/setup.ts window-attacker  open EVM window for the attacker (deploy + attack txs)
- *   npx tsx demo/setup.ts window-victim    open a SHORT window for the victim (legit flow 04)
+ *   npx tsx demo/setup.ts window-deploy    short UNSCOPED window for the deployer (3 txs; scoped windows refuse CREATE)
+ *   npx tsx demo/setup.ts close-attacker   close the attacker/deployer window (do it right after deploying)
+ *   npx tsx demo/setup.ts window-attacker  SCOPED window for the attacker/relayer: only our deployed contracts
+ *   npx tsx demo/setup.ts window-victim    SHORT, SCOPED window for the victim (race + legit flows)
  *   npx tsx demo/setup.ts close-victim     close the victim's window again
  *
  * Funding is manual: https://dashboard.qorechain.io/faucet with the qor1 addresses from `status`.
@@ -14,7 +16,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { actor, balanceUqor, pqcStatus, registerPqcKey, openWindow, closeWindow, windowStatus } from "./qore.ts";
-import { recordTx, c, step } from "./lib.ts";
+import { recordTx, loadDeployments, c, step } from "./lib.ts";
+
+/** Every window except the deploy window is scoped (allowedTargets) to our own deployed contracts. */
+const ourContracts = () => {
+  const t = Object.values(loadDeployments().contracts ?? {}) as string[];
+  if (!t.length) throw new Error("no contracts in deployments/testnet.json: deploy first (window-deploy)");
+  return t;
+};
 
 const cmd = process.argv[2] ?? "status";
 const ENV = resolve(import.meta.dirname, "../.env");
@@ -57,18 +66,28 @@ if (cmd === "status") {
     console.log(`  tx ${c.cyan(h)}`);
     recordTx(`registerPqcKey${n[0] + n.slice(1).toLowerCase()}`, h);
   }
+} else if (cmd === "window-deploy") {
+  const h = await openWindow(actor("ATTACKER"), 300, 3, "10000000"); // ~5 min, 3 txs, unscoped (CREATE needs it)
+  console.log(`deploy window opened (unscoped, 3 txs): ${c.cyan(h)}`);
+  recordTx("openWindowDeploy", h);
+} else if (cmd === "close-attacker") {
+  const h = await closeWindow(actor("ATTACKER"));
+  console.log(`attacker window closed: ${c.cyan(h)}`);
+  recordTx("closeWindowDeploy", h);
 } else if (cmd === "window-attacker") {
-  const h = await openWindow(actor("ATTACKER"), 7200, 60, "50000000"); // ~2h, 60 txs, 50 QOR incl. fees
-  console.log(`attacker window opened: ${c.cyan(h)}`);
-  recordTx("openWindowAttacker", h);
+  const targets = ourContracts();
+  const h = await openWindow(actor("ATTACKER"), 3600, 30, "20000000", targets); // ~1h, 30 txs, 20 QOR, our contracts only
+  console.log(`attacker/relayer window opened, scoped to ${targets.length} contracts: ${c.cyan(h)}`);
+  recordTx("openWindowAttackerScoped", h);
 } else if (cmd === "window-victim") {
-  const h = await openWindow(actor("VICTIM"), 600, 2, "5000000"); // ~10 min, 2 txs
-  console.log(`victim window opened (PQ-signed): ${c.cyan(h)}`);
-  recordTx("openWindowVictim", h);
+  const targets = ourContracts();
+  const h = await openWindow(actor("VICTIM"), 600, 2, "5000000", targets); // ~10 min, 2 txs, our contracts only
+  console.log(`victim window opened (PQ-signed), scoped to ${targets.length} contracts: ${c.cyan(h)}`);
+  recordTx("openWindowVictimScoped", h);
 } else if (cmd === "close-victim") {
   const h = await closeWindow(actor("VICTIM"));
   console.log(`victim window closed: ${c.cyan(h)}`);
-  recordTx("closeWindowVictim", h);
+  recordTx("closeWindowVictimScoped", h);
 } else {
   console.log("unknown command; see header of demo/setup.ts");
 }

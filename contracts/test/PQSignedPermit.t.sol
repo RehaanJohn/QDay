@@ -46,7 +46,23 @@ contract PQSignedPermitTest is Test {
     }
 
     function _pqSign(bytes memory pk, bytes32 digest) internal pure returns (bytes memory) {
-        return abi.encode(keccak256(abi.encode(pk, abi.encodePacked(digest))));
+        return abi.encode(keccak256(abi.encode(pk, abi.encodePacked(bytes18("qoregap-permit-v1|"), digest))));
+    }
+
+    /// a signature over the BARE digest (no domain prefix) must not be accepted
+    function test_rawDigestSignatureRejected() public {
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes32 digest = token.permitDigest(victim, spender, 50 ether, 0, deadline);
+        bytes memory rawSig = abi.encode(keccak256(abi.encode(pqPub, abi.encodePacked(digest))));
+        vm.expectRevert(abi.encodeWithSelector(PQSignedPermit.InvalidPQSignature.selector, victim));
+        token.permitPQ(victim, spender, 50 ether, deadline, rawSig);
+    }
+
+    function test_pqPermitMessageLayout() public view {
+        bytes32 digest = token.permitDigest(victim, spender, 1, 0, 2);
+        bytes memory m = token.pqPermitMessage(victim, spender, 1, 0, 2);
+        assertEq(m.length, 50);
+        assertEq(m, abi.encodePacked("qoregap-permit-v1|", digest));
     }
 
     function test_gaslessPQPermit_relayedByAnyone() public {

@@ -18,12 +18,14 @@ Contracts that authenticate by verifying a signature inside the EVM (ERC-2612 `p
 
 So inside a live window the classical key is authoritative *by design*, for direct txs and signatures alike. Outside it, the gate holds. We found no way past it via `ecrecover`.
 
-**Consequence for UX:** every classical gasless approval now needs a PQ-signed window from the owner first. That's the problem `PQSignedPermit` solves.
+**Consequence for UX:** a classical permit only counts if the owner first sends a PQ-signed window transaction (permits granted inside the window persist after it closes). So the owner pays and transacts. That's the problem `PQSignedPermit` solves.
 
 ## `PQSignedPermit`
-- **Authorisation:** an ML-DSA-87 signature over the ERC-2612 EIP-712 digest, verified by precompile `0x…0a01` against the key returned by `0x…0a02` for `owner`. Requires `registered && possessionProven`.
+- **Authorisation:** an ML-DSA-87 signature over `"qoregap-permit-v1|" || EIP-712 permit digest` (`pqPermitMessage`), verified by precompile `0x…0a01` against the key returned by `0x…0a02` for `owner`. Requires `registered && possessionProven`.
 - **Key substitution:** impossible. The pubkey is read from chain state, not supplied by the caller.
 - **Replay:** OZ `_useNonce(owner)`. The digest binds chainId, contract, spender, value, nonce and deadline.
+- **Cross-context signatures:** the account's ML-DSA key also signs its Cosmos/hybrid transactions. QoreChain says never to sign raw bytes with it outside reserved domains, so permit messages carry the ASCII prefix `qoregap-permit-v1|` (50 bytes in total). A signature over the bare digest is rejected (`test_rawDigestSignatureRejected`). The prefix differs from QoreX's `qorechain-msg-v1|`, and chain sign docs are protobuf, so they don't share a prefix with it.
+- **Relayer:** any PQ account with an EVM window. Its window is scoped (`allowedTargets`) to the token contracts, so a compromised relayer key can't use the window elsewhere or deploy contracts (measured: README table C). The relayer can't change spender, value or deadline, because they're signed.
 - **Expiry:** checked before verification.
 - **Fail-closed:** inactive precompiles return success with empty data, so return lengths are checked and the call reverts.
 - **Q-Day attacker:** has no ML-DSA key, so `InvalidPQSignature` (demonstrated). The classical `permit` path is consent-gated, so `NoPQConsent` (demonstrated).

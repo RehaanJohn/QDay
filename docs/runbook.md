@@ -7,10 +7,13 @@ npm run setup -- init             # fresh TEST identities into .env (seed + inde
 npm run setup -- status           # prints qor1 addresses
 #   -> fund BOTH qor1 addresses at https://dashboard.qorechain.io/faucet
 npm run setup -- register         # ML-DSA-87 registration (first tx of each account)
-npm run setup -- window-attacker  # PQ-signed EVM window for the attacker/relayer
-npm run build:contracts && npm run deploy && npm run demo:check
-npm run demo:pq && npm run demo:attack && npx tsx demo/07-exhausted-window.ts && npm run demo:gated
-npm run setup -- window-victim && npm run demo:race && npm run demo:legit && npm run setup -- close-victim
+npm run setup -- window-deploy    # short UNSCOPED window (3 txs): scoped windows refuse contract creation
+npm run build:contracts && npm run deploy
+npm run setup -- close-attacker   # close the deploy window right away
+npm run setup -- window-attacker  # SCOPED relayer window: allowedTargets = contracts in deployments/testnet.json
+npm run demo:check && npm run demo:pq && npx tsx demo/08-scoped-window.ts
+npm run demo:attack && npx tsx demo/07-exhausted-window.ts && npm run demo:gated
+npm run setup -- window-victim && npm run demo:race && npm run demo:legit && npm run setup -- close-victim   # victim window is scoped too
 ```
 
 Everything below is the equivalent manual CLI path, kept as a fallback.
