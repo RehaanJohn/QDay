@@ -37,6 +37,13 @@ function rawBytes(): Uint8Array {
 
 export async function loadVictimPqKey(victim: Address): Promise<Uint8Array> {
   const onchain = await onchainPqPubkey(victim);
+  if (process.env.VICTIM_PQC_SECRET) { // SDK setup path (demo/setup.ts)
+    const { actor } = await import("./qore.ts");
+    const sk = actor("VICTIM").pqc.secretKey;
+    const probe = new TextEncoder().encode("qoregap-key-check");
+    if (mldsa87.verify(onchain, probe, mldsa87.sign(sk, probe))) { console.log(`  ML-DSA key loaded (SDK), matches on-chain pubkey ${toHex(onchain.slice(0, 8))}…`); return sk; }
+    throw new Error("VICTIM_PQC_SECRET key does not match V's on-chain ML-DSA pubkey");
+  }
   const b = rawBytes();
   const candidates: [string, Uint8Array][] = [];
   if (b.length === SK) candidates.push(["raw sk", b]);

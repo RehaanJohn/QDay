@@ -1,4 +1,23 @@
-# Testnet runbook (Person B)
+# Testnet runbook
+
+## Fast path: SDK, no CLI (recommended)
+
+```bash
+npx tsx demo/setup.ts init             # fresh TEST identities into .env (seed + independent PQC secret per actor)
+npx tsx demo/setup.ts status           # prints qor1 addresses
+#   -> fund BOTH qor1 addresses at https://dashboard.qorechain.io/faucet
+npx tsx demo/setup.ts register         # ML-DSA-87 registration (first tx of each account)
+npx tsx demo/setup.ts window-attacker  # PQ-signed EVM window for the attacker
+npm run build:contracts && npm run deploy && npm run demo:check
+npm run demo:attack && npm run demo:gated && npm run demo:pq
+npx tsx demo/setup.ts window-victim && npm run demo:legit && npx tsx demo/setup.ts close-victim
+```
+
+Everything below is the equivalent manual CLI path, kept as a fallback.
+
+---
+
+# CLI path (fallback)
 
 All commands are from docs.qorechain.io (`/developer-guide/evm-window-reference`, `/getting-started/first-transaction`). Testnet = `qorechain-diana`, EVM chainId 9800. **Test keys only.**
 
